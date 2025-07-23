@@ -33,5 +33,8 @@ export default defineConfig({
       strict: true,
       deny: ["**/.*"],
     },
+    allowedHosts: [
+      "ipxttg-ip-201-227-2-179.tunnelmole.net"
+    ],
   },
 });
