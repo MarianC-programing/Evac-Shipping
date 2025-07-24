@@ -34,7 +34,8 @@ export default defineConfig({
       deny: ["**/.*"],
     },
     allowedHosts: [
-      "ipxttg-ip-201-227-2-179.tunnelmole.net"
+      "577881d542b4.ngrok-free.app"
+
     ],
   },
 });

@@ -21,6 +21,7 @@
 ## 🚧 Estado del proyecto
 
 🔧 En desarrollo — actualmente se encuentra en la fase de integración con el backend.
+ Proceso estandarizado, Para la integración de base de datos.
 
 ## 📂 Estructura del repositorio
 
