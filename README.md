@@ -6,11 +6,11 @@ EvacShipping es una plataforma **Full Stack** diseñada para la gestión de env�
 
 ### Panel de Administración
 Gestiona contactos y paquetes con filtros avanzados y actualizaciones de estado en tiempo real.
-![Admin Dashboard](https://github.com/MarianC-programing/EvacShipping/raw/main/attached_assets/admin%20dashboard.jpg)
+![Admin Dashboard](https://github.com/MarianC-programing/Evac-Shipping/blob/719370229e96b6fd5bd263c2334afa3e1e295654/attached_assets/admin%20dashboard.png)
 
 ### Panel de Usuario (Dashboard)
 Interfaz intuitiva para que el cliente final visualice el progreso de sus envíos.
-![User Dashboard](https://github.com/MarianC-programing/EvacShipping/raw/main/attached_assets/usuario%20dashboard.jpg)
+![User Dashboard](https://github.com/MarianC-programing/Evac-Shipping/blob/719370229e96b6fd5bd263c2334afa3e1e295654/attached_assets/usuario%20dashboard.png)
 
 
 
