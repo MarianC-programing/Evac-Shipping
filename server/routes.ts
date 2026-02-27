@@ -1,5 +1,6 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import bcrypt from "bcryptjs";
 import * as storage from "./storage";
 import { insertUserSchema, loginSchema, insertContactSchema, type LoginData } from "@shared/schema";
 import { ZodError } from "zod";
@@ -43,7 +44,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const loginData: LoginData = loginSchema.parse(req.body);
       
       const user = await storage.getUserByEmail(loginData.email);
-      if (!user || user.password !== loginData.password) {
+      
+      // Validar contraseña con bcrypt
+      const isPasswordValid = user && await bcrypt.compare(loginData.password, user.password);
+      if (!user || !isPasswordValid) {
         return res.status(401).json({ message: "Credenciales inválidas" });
       }
 

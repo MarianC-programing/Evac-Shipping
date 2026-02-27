@@ -4,3 +4,22 @@ dist
 server/public
 vite.config.ts.*
 *.tar.gz
+
+# Base de datos local - ¡CRÍTICO PARA SEGURIDAD!
+# Nunca subir bases de datos con contraseñas reales
+*.sqlite
+*.sqlite-journal
+data/
+*.db
+
+# Variables de entorno y secretos
+.env
+.env.local
+.env.*.local
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*

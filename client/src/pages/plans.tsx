@@ -1,6 +1,9 @@
+import { useState } from 'react';
+import { useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { useAuth } from '@/lib/auth';
 import { 
   Check, 
   Weight, 
@@ -24,6 +27,21 @@ import {
 } from 'lucide-react';
 
 export default function PlansPage() {
+  const [, navigate] = useLocation();
+  const { isAuthenticated } = useAuth();
+
+  const handlePlanSelection = (planId: string) => {
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+    // Aquí iría la lógica para asignar el plan
+    console.log(`Plan seleccionado: ${planId}`);
+  };
+
+  const handleContactSales = () => {
+    navigate('/contact');
+  };
   const plans = [
     {
       id: 'basic',
@@ -146,6 +164,7 @@ export default function PlansPage() {
                     ))}
                   </div>
                   <Button 
+                    onClick={() => plan.id === 'business' ? handleContactSales() : handlePlanSelection(plan.id)}
                     className={`w-full ${
                       plan.highlighted 
                         ? 'bg-accent hover:bg-accent/90' 

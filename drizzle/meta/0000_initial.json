@@ -1,0 +1,101 @@
+version: "5"
+metadata:
+  agent: drizzle-kit
+  dialect: sqlite
+  runtimeVersion: 0.30.4
+id: 0000_initial
+prev: ""
+snapshots:
+  - table: users
+    columns:
+      - name: id
+        type: integer
+        notNull: true
+        primaryKey: true
+        autoincrement: true
+      - name: email
+        type: text
+        notNull: true
+        unique: true
+      - name: password
+        type: text
+        notNull: true
+      - name: firstName
+        type: text
+        notNull: true
+      - name: lastName
+        type: text
+        notNull: true
+      - name: phone
+        type: text
+        notNull: true
+      - name: plan
+        type: text
+        notNull: false
+        default: "'basic'"
+      - name: mailboxId
+        type: text
+        notNull: true
+        unique: true
+  - table: packages
+    columns:
+      - name: id
+        type: integer
+        notNull: true
+        primaryKey: true
+        autoincrement: true
+      - name: userId
+        type: integer
+        notNull: true
+      - name: trackingId
+        type: text
+        notNull: true
+        unique: true
+      - name: description
+        type: text
+        notNull: true
+      - name: weight
+        type: real
+        notNull: true
+      - name: status
+        type: text
+        notNull: true
+        default: "'received'"
+      - name: receivedDate
+        type: text
+        notNull: true
+      - name: transitDate
+        type: text
+      - name: arrivedDate
+        type: text
+      - name: readyDate
+        type: text
+      - name: deliveredDate
+        type: text
+    foreignKeys:
+      - columnName: userId
+        referencedTableName: users
+        referencedColumnName: id
+  - table: contacts
+    columns:
+      - name: id
+        type: integer
+        notNull: true
+        primaryKey: true
+        autoincrement: true
+      - name: name
+        type: text
+        notNull: true
+      - name: email
+        type: text
+        notNull: true
+      - name: subject
+        type: text
+        notNull: true
+      - name: message
+        type: text
+        notNull: true
+      - name: createdAt
+        type: text
+        notNull: true
+        default: "datetime('now')"

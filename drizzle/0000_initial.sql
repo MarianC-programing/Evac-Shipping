@@ -1,13 +1,14 @@
--- Create Users table
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     email TEXT UNIQUE NOT NULL,
     password TEXT NOT NULL,
-    name TEXT NOT NULL,
+    firstName TEXT NOT NULL,
+    lastName TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    plan TEXT DEFAULT 'basic',
     mailboxId TEXT UNIQUE NOT NULL
 );
-
--- Create Packages table
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS packages (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     userId INTEGER NOT NULL,
@@ -22,8 +23,7 @@ CREATE TABLE IF NOT EXISTS packages (
     deliveredDate TEXT,
     FOREIGN KEY (userId) REFERENCES users(id)
 );
-
--- Create Contacts table
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS contacts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,

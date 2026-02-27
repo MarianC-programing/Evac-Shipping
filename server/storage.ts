@@ -1,3 +1,4 @@
+import bcrypt from "bcryptjs";
 import { users, packages, contacts, type User, type InsertUser, type Package, type InsertPackage, type Contact, type InsertContact } from "@shared/schema";
 import { getDb } from "./db";
 import { eq } from "drizzle-orm";
@@ -16,10 +17,15 @@ export async function getUserByEmail(email: string): Promise<User | undefined> {
 
 export async function createUser(userData: Omit<InsertUser, 'confirmPassword'>): Promise<User> {
   const db = await getDb();
+  
+  // Hash de la contraseña antes de guardar
+  const hashedPassword = await bcrypt.hash(userData.password, 10);
+  
   const [user] = await db
     .insert(users)
     .values({
       ...userData,
+      password: hashedPassword, // Guardamos la versión segura
       mailboxId: `#EV${String(Date.now()).slice(-5)}`
     })
     .returning();

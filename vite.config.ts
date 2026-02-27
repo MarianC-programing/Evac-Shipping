@@ -36,5 +36,11 @@ export default defineConfig({
     allowedHosts: [
       "ab454b7ac3d2.ngrok-free.app"
     ],
+    proxy: {
+      "/api": {
+        target: "http://localhost:5000",
+        changeOrigin: true,
+      },
+    },
   },
 });
