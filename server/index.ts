@@ -43,28 +43,33 @@ app.use((req, res, next) => {
     const status = err.status || err.statusCode || 500;
     const message = err.message || "Internal Server Error";
 
+    // Mostrar el error real en consola para debug
+    console.error("[ERROR]", err);
+
     res.status(status).json({ message });
-    throw err;
   });
 
-  // importantly only setup vite in development and after
-  // setting up all the other routes so the catch-all route
-  // doesn't interfere with the other routes
+
   if (app.get("env") === "development") {
     await setupVite(app, server);
   } else {
     serveStatic(app);
+    // Catch-all para rutas no-API: servir index.html desde dist/public
+    const path = require('path');
+    const fs = require('fs');
+    app.get(/^\/(?!api).*/, (req, res) => {
+      const indexPath = path.join(__dirname, '../dist/public/index.html');
+      if (fs.existsSync(indexPath)) {
+        res.sendFile(indexPath);
+      } else {
+        res.status(404).send('index.html not found');
+      }
+    });
   }
 
-  // ALWAYS serve the app on port 5000
-  // this serves both the API and the client.
-  // It is the only port that is not firewalled.
+  
   const port = 5000;
-  server.listen({
-    port,
-    host: "0.0.0.0",
-    reusePort: true,
-  }, () => {
+  server.listen(port, "localhost", () =>{
     log(`serving on port ${port}`);
   });
 })();

@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import { storage } from "./storage";
+import * as storage from "./storage";
 import { insertUserSchema, loginSchema, insertContactSchema, type LoginData } from "@shared/schema";
 import { ZodError } from "zod";
 

@@ -34,8 +34,7 @@ export default defineConfig({
       deny: ["**/.*"],
     },
     allowedHosts: [
-      "577881d542b4.ngrok-free.app"
-
+      "ab454b7ac3d2.ngrok-free.app"
     ],
   },
 });

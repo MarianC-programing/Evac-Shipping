@@ -1,37 +1,46 @@
-import { pgTable, text, serial, integer, boolean, timestamp } from "drizzle-orm/pg-core";
+import { sqliteTable, text, integer, primaryKey, unique, blob } from "drizzle-orm/sqlite-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-export const users = pgTable("users", {
-  id: serial("id").primaryKey(),
+export const users = sqliteTable("users", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
   firstName: text("first_name").notNull(),
   lastName: text("last_name").notNull(),
-  email: text("email").notNull().unique(),
+  email: text("email").notNull(),
   phone: text("phone"),
   password: text("password").notNull(),
-  mailboxId: text("mailbox_id").notNull().unique(),
-  memberSince: timestamp("member_since").notNull().defaultNow(),
+  mailboxId: text("mailbox_id").notNull(),
+  memberSince: text("member_since").notNull().default("CURRENT_TIMESTAMP"),
   plan: text("plan").notNull().default("basic"),
-});
+},
+  (table) => ({
+    emailUnique: unique("email_unique").on(table.email),
+    mailboxIdUnique: unique("mailbox_id_unique").on(table.mailboxId),
+  })
+);
 
-export const packages = pgTable("packages", {
-  id: serial("id").primaryKey(),
-  trackingId: text("tracking_id").notNull().unique(),
-  userId: integer("user_id").references(() => users.id).notNull(),
+export const packages = sqliteTable("packages", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  trackingId: text("tracking_id").notNull(),
+  userId: integer("user_id").notNull(),
   description: text("description").notNull(),
   weight: text("weight").notNull(),
   status: text("status").notNull().default("received_us"),
-  estimatedDate: timestamp("estimated_date"),
-  receivedDate: timestamp("received_date"),
-  transitDate: timestamp("transit_date"),
-  arrivedDate: timestamp("arrived_date"),
-  readyDate: timestamp("ready_date"),
-  deliveredDate: timestamp("delivered_date"),
+  estimatedDate: text("estimated_date"),
+  receivedDate: text("received_date"),
+  transitDate: text("transit_date"),
+  arrivedDate: text("arrived_date"),
+  readyDate: text("ready_date"),
+  deliveredDate: text("delivered_date"),
   cost: text("cost"),
-});
+},
+  (table) => ({
+    trackingIdUnique: unique("tracking_id_unique").on(table.trackingId),
+  })
+);
 
-export const contacts = pgTable("contacts", {
-  id: serial("id").primaryKey(),
+export const contacts = sqliteTable("contacts", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
   firstName: text("first_name").notNull(),
   lastName: text("last_name").notNull(),
   email: text("email").notNull(),
@@ -39,8 +48,8 @@ export const contacts = pgTable("contacts", {
   type: text("type").notNull(),
   packageNumber: text("package_number"),
   message: text("message").notNull(),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  resolved: boolean("resolved").notNull().default(false),
+  createdAt: text("created_at").notNull().default("CURRENT_TIMESTAMP"),
+  resolved: integer("resolved").notNull().default(0),
 });
 
 export const insertUserSchema = createInsertSchema(users).omit({
