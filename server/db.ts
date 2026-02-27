@@ -1,27 +1,16 @@
 import { drizzle } from 'drizzle-orm/better-sqlite3';
-import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
-import * as schema from "@shared/schema";
+import Database from 'better-sqlite3';
+import { fileURLToPath } from 'url';
+import { dirname, resolve } from 'path';
+import * as schema from '../shared/schema';
 
-export async function getDb() {
-  try {
-    const Database = (await import('better-sqlite3')).default;
-    
-    // Crear la base de datos en un directorio con permisos
-    const dbPath = './data/evac-test.sqlite';
-    
-    // Asegurarnos que el directorio existe
-    const fs = await import('fs/promises');
-    await fs.mkdir('./data', { recursive: true });
-    
-    const sqlite = new Database(dbPath);
-    const db = drizzle(sqlite, { schema });
-    
-    // Migrar/crear tablas si no existen
-    await migrate(db, { migrationsFolder: './drizzle' });
-    
-    return db;
-  } catch (error) {
-    console.error('[Database Error]', error);
-    throw error;
-  }
-}
+// Esta es la solución para el error __dirname
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
+// Conexión a la base de datos usando una ruta segura
+const sqlite = new Database(resolve(__dirname, '../data/evac-test.sqlite'));
+export const db = drizzle(sqlite, { schema });
+
+// Nota: Hemos quitado la función migrate() de aquí para evitar el error 500
+// ya que sincronizamos manualmente con 'npx drizzle-kit push'

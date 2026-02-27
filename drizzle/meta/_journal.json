@@ -1,13 +1,20 @@
 {
-  "version": "5",
+  "version": "7",
   "dialect": "sqlite",
   "entries": [
     {
       "idx": 0,
-      "version": "5",
-      "when": 1704067200000,
-      "tag": "0000_initial",
-      "name": "0000_initial"
+      "version": "6",
+      "when": 1772180313206,
+      "tag": "0000_dry_ogun",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1772180400000,
+      "tag": "0001_add_is_admin",
+      "breakpoints": true
     }
   ]
 }

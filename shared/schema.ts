@@ -12,6 +12,7 @@ export const users = sqliteTable("users", {
   mailboxId: text("mailbox_id").notNull(),
   memberSince: text("member_since").notNull().default("CURRENT_TIMESTAMP"),
   plan: text("plan").notNull().default("basic"),
+  isAdmin: integer("is_admin").notNull().default(0),
 },
   (table) => ({
     emailUnique: unique("email_unique").on(table.email),
@@ -52,11 +53,13 @@ export const contacts = sqliteTable("contacts", {
   resolved: integer("resolved").notNull().default(0),
 });
 
-export const insertUserSchema = createInsertSchema(users).omit({
-  id: true,
-  mailboxId: true,
-  memberSince: true,
-}).extend({
+export const insertUserSchema = z.object({
+  firstName: z.string().min(1, "Nombre requerido"),
+  lastName: z.string().min(1, "Apellido requerido"),
+  email: z.string().email("Email inválido"),
+  phone: z.string().optional().nullable(),
+  password: z.string().min(6, "Contraseña debe tener al menos 6 caracteres"),
+  plan: z.string().default("basic"),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Las contraseñas no coinciden",
@@ -68,16 +71,27 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Contraseña requerida"),
 });
 
-export const insertPackageSchema = createInsertSchema(packages).omit({
-  id: true,
-  trackingId: true,
-  userId: true,
+export const insertPackageSchema = z.object({
+  description: z.string().min(1, "Descripción requerida"),
+  weight: z.string().min(1, "Peso requerido"),
+  status: z.string().default("received_us"),
+  estimatedDate: z.string().optional().nullable(),
+  receivedDate: z.string().optional().nullable(),
+  transitDate: z.string().optional().nullable(),
+  arrivedDate: z.string().optional().nullable(),
+  readyDate: z.string().optional().nullable(),
+  deliveredDate: z.string().optional().nullable(),
+  cost: z.string().optional().nullable(),
 });
 
-export const insertContactSchema = createInsertSchema(contacts).omit({
-  id: true,
-  createdAt: true,
-  resolved: true,
+export const insertContactSchema = z.object({
+  firstName: z.string().min(1, "Nombre requerido"),
+  lastName: z.string().min(1, "Apellido requerido"),
+  email: z.string().email("Email inválido"),
+  phone: z.string().optional().nullable(),
+  type: z.string().min(1, "Tipo requerido"),
+  packageNumber: z.string().optional().nullable(),
+  message: z.string().min(1, "Mensaje requerido"),
 });
 
 export type User = typeof users.$inferSelect;

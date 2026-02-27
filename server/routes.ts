@@ -1,9 +1,41 @@
-import type { Express } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import bcrypt from "bcryptjs";
 import * as storage from "./storage";
 import { insertUserSchema, loginSchema, insertContactSchema, type LoginData } from "@shared/schema";
 import { ZodError } from "zod";
+
+// Middleware para verificar acceso de admin
+async function verifyAdminAccess(req: Request, res: Response, next: NextFunction) {
+  try {
+    const adminToken = req.headers["x-admin-token"];
+    const userId = req.headers["x-user-id"];
+
+    if (!adminToken || !userId) {
+      return res.status(401).json({ message: "Token o ID de usuario faltante" });
+    }
+
+    if (adminToken !== process.env.ADMIN_TOKEN) {
+      return res.status(403).json({ message: "Token de admin inválido" });
+    }
+
+    // Verificar que el usuario existe y es admin
+    const user = await storage.getUser(parseInt(userId as string));
+    if (!user) {
+      return res.status(404).json({ message: "Usuario no encontrado" });
+    }
+
+    if (!user.isAdmin) {
+      return res.status(403).json({ message: "Acceso denegado: no tiene permisos de administrador" });
+    }
+
+    // Pasar el usuario al siguiente middleware
+    (req as any).user = user;
+    next();
+  } catch (error) {
+    res.status(500).json({ message: "Error al verificar permisos de admin" });
+  }
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth routes
@@ -29,13 +61,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         user: userResponse 
       });
     } catch (error) {
+      console.error("DETALLE DEL ERROR:", error); // Esto imprimirá el fallo real en tu terminal
       if (error instanceof ZodError) {
-        return res.status(400).json({ 
-          message: "Datos inválidos", 
-          errors: error.errors 
-        });
+        return res.status(400).json({ message: "Datos inválidos", errors: error.errors });
       }
-      res.status(500).json({ message: "Error interno del servidor" });
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      res.status(500).json({ message: "Error interno", detail: errorMessage });
     }
   });
 
@@ -147,6 +178,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(contacts);
     } catch (error) {
       res.status(500).json({ message: "Error al obtener contactos" });
+    }
+  });
+
+  // Admin routes (protected with middleware)
+  app.get("/api/admin/users", verifyAdminAccess, async (req, res) => {
+    try {
+      const users = await storage.getAllUsers();
+      // No retornar contraseñas en la respuesta
+      const usersWithoutPasswords = users.map(({ password, ...user }) => user);
+      res.json(usersWithoutPasswords);
+    } catch (error) {
+      res.status(500).json({ message: "Error al obtener usuarios" });
+    }
+  });
+
+  app.get("/api/admin/contacts", verifyAdminAccess, async (req, res) => {
+    try {
+      const contacts = await storage.getContacts();
+      res.json(contacts);
+    } catch (error) {
+      res.status(500).json({ message: "Error al obtener contactos" });
+    }
+  });
+
+  app.patch("/api/admin/contacts/:contactId/resolved", verifyAdminAccess, async (req, res) => {
+    try {
+      const { contactId } = req.params;
+      const { resolved } = req.body;
+
+      if (typeof resolved !== "boolean") {
+        return res.status(400).json({ message: "Campo 'resolved' debe ser boolean" });
+      }
+
+      const updatedContact = await storage.updateContactResolved(parseInt(contactId), resolved);
+
+      if (!updatedContact) {
+        return res.status(404).json({ message: "Contacto no encontrado" });
+      }
+
+      res.json({
+        message: `Contacto marcado como ${resolved ? "resuelto" : "pendiente"}`,
+        contact: updatedContact,
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Error al actualizar estado del contacto" });
     }
   });
 
