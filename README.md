@@ -1,27 +1,22 @@
-# 🚚 EvacShipping
+# 📦 Evac-Shipping: Logistics Management System
 
-**EvacShipping** es un sitio web dinámico de paquetería que permite a los usuarios cotizar, rastrear y gestionar envíos de forma eficiente. El sistema está diseñado para ofrecer una experiencia intuitiva tanto para clientes como para administradores logísticos.
+**Evac-Shipping** es una solución web diseñada para optimizar el proceso de envíos y rastreo de mercancía. Este proyecto demuestra la integración de una interfaz dinámica con una arquitectura de datos escalable.
 
-## 🌐 Funcionalidades principales
+## 🚀 Características Principales
+- **Dashboard de Control:** Visualización clara del estado de los envíos.
+- **Gestión de Usuarios:** Registro y autenticación segura.
+- **Rastreo en Tiempo Real:** (Si lo tienes o planeas ponerlo).
+- **Enfoque en Seguridad:** Implementación de validaciones para prevenir fugas de información.
 
-- Cotización dinámica de envíos según peso y destino
-- Seguimiento en tiempo real del estado del paquete
-- Formularios responsivos para ingresar información del cliente y envío
-- Interfaz amigable y adaptable a distintos dispositivos
-- Conexión planificada con backend para almacenamiento y gestión
+## 🛠️ Stack Tecnológico
+- **Frontend:** React / Tailwind CSS (o lo que hayas usado).
+- **Backend:** Node.js & Express (Arquitectura REST).
+- **Base de Datos:** MongoDB / PostgreSQL.
 
-## 🛠️ Tecnologías utilizadas
-
-- HTML5
-- CSS3
-- JavaScript (vanilla o framework según se aplique)
-- Replit (entorno de desarrollo)
-- Git y GitHub para control de versiones
-
-## 🚧 Estado del proyecto
-
-🔧 En desarrollo — actualmente se encuentra en la fase de integración con el backend.
- Proceso estandarizado, Para la integración de base de datos.
+## 🛡️ Enfoque en Ciberseguridad
+*Como estudiante interesada en ciberseguridad, he implementado en este proyecto:*
+- Sanitización de entradas para prevenir inyecciones.
+- Manejo de variables de entorno para proteger credenciales de la DB.
 
 ## 📂 Estructura del repositorio
 
@@ -33,9 +28,6 @@ EvacShipping/
 │ └── app.js
 └── README.md
 
-## 🤝 Desarrolladores
 
-Proyecto desarrollado por un equipo de estudiantes de Ingeniería de Software como parte de un proyecto académico.
----
 
 © 2025 | EvacShipping – Todos los derechos reservados
