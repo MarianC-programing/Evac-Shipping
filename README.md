@@ -1,95 +1,44 @@
-# 📦 Evac-Shipping: Logistics Management System
+# 📦 EvacShipping - Sistema de Logística y Casilleros
 
-**Evac-Shipping** es una solución web diseñada para optimizar el proceso de envíos y rastreo de mercancía. Este proyecto demuestra la integración de una interfaz dinámica con una arquitectura de datos escalable.
+EvacShipping es una plataforma **Full Stack** diseñada para la gestión de envíos desde USA a Panamá. Permite a los usuarios registrarse, rastrear sus paquetes y a los administradores gestionar la base de datos de clientes y mensajes de soporte.
 
-## 🚀 Características Principales
-- **Dashboard de Control:** Visualización clara del estado de los envíos.
-- **Gestión de Usuarios:** Registro y autenticación segura.
-- **Rastreo en Tiempo Real:** (Si lo tienes o planeas ponerlo).
-- **Enfoque en Seguridad:** Implementación de validaciones para prevenir fugas de información.
+## 🖼️ Vista Previa del Proyecto
 
-## 🛠️ Stack Tecnológico
-- **Frontend:** React + Vite / Tailwind CSS / ShadcnUI
-- **Backend:** Node.js & Express (Arquitectura REST)
-- **Base de Datos:** SQLite + Drizzle ORM
-- **Validación:** Zod (TypeScript-first schema validation)
+### Panel de Administración
+Gestiona contactos y paquetes con filtros avanzados y actualizaciones de estado en tiempo real.
+![Admin Dashboard](https://github.com/MarianC-programing/EvacShipping/raw/main/attached_assets/admin%20dashboard.jpg)
 
-## 🚀 Instalación Rápida
-
-### Requisitos
-- Node.js 18+ 
-- npm o bun
-
-### Pasos
-
-1. **Instalar dependencias:**
-   ```bash
-   npm install
-   ```
-
-2. **Crear la base de datos SQLite (Drizzle):**
-   ```bash
-   npm run db:push
-   ```
-
-3. **Iniciar el servidor (Frontend + Backend):**
-   ```bash
-   npm run dev
-   ```
-
-   ✅ Backend estará en `http://localhost:5000`
-   ✅ Frontend estará en `http://localhost:5000` (servido por Express)
-   ✅ API en `http://localhost:5000/api/*`
-
-### Estructura del Proyecto
-
-```
-EvacShipping/
-├── /client              # React + Vite (Frontend)
-│   ├── src/
-│   │   ├── pages/       # Páginas (login, plans, contact, tracking)
-│   │   ├── components/  # Componentes reutilizables
-│   │   ├── hooks/       # Custom hooks (useAuth, useToast)
-│   │   ├── lib/         # Utilidades (auth, queryClient)
-│   │   └── main.tsx     # Entry point
-│   └── index.html
-├── /server              # Express + Node.js (Backend)
-│   ├── index.ts         # Servidor principal
-│   ├── routes.ts        # Endpoints API
-│   ├── storage.ts       # Funciones de BD (Drizzle)
-│   ├── db.ts            # Configuración de Drizzle
-│   └── vite.ts          # Configuración de Vite en desarrollo
-├── /shared              # Código compartido
-│   ├── schema.ts        # Esquemas de Zod + Drizzle
-│   └── types.ts         # Tipos TypeScript
-├── /data                # Base de datos (ignorada en git)
-│   └── evac-test.sqlite
-├── /drizzle             # Migraciones de BD
-├── package.json         # Dependencies raíz
-├── vite.config.ts       # Configuración Vite
-├── drizzle.config.ts    # Configuración Drizzle
-└── tsconfig.json        # Configuración TypeScript
-```
-
-## 🛡️ Enfoque en Ciberseguridad
-*Como estudiante interesada en ciberseguridad, he implementado en este proyecto:*
-- ✅ **Hashing de Contraseñas:** Bcryptjs con salt de 10 rondas
-- ✅ **Validación de Datos:** Zod para validar todas las entradas
-- ✅ **Variables de Entorno:** Protección de credenciales sensibles en `.env`
-- ✅ **Sanitización de BD:** `.gitignore` protege bases de datos locales con contraseñas reales
-- ✅ **API Segura:** Endpoints validados con TypeScript
-- ✅ **Proxy CORS:** Configurado en Vite para comunicación segura frontend-backend
-
-## 📂 Estructura del repositorio
-
-EvacShipping/
-├── index.html
-├── styles/
-│ └── main.css
-├── scripts/
-│ └── app.js
-└── README.md
+### Panel de Usuario (Dashboard)
+Interfaz intuitiva para que el cliente final visualice el progreso de sus envíos.
+![User Dashboard](https://github.com/MarianC-programing/EvacShipping/raw/main/attached_assets/usuario%20dashboard.jpg)
 
 
 
-© 2025 | EvacShipping – Todos los derechos reservados
+## 🚀 Funcionalidades Principales
+* **Panel de Usuario**: Visualización de paquetes asignados, detalles de peso y estados de envío.
+* **Panel de Administración**: Gestión centralizada de mensajes de contacto con capacidad de marcar resoluciones.
+* **Seguridad Robustecida**: Autenticación con encriptación de contraseñas mediante **bcrypt** y protección de rutas administrativas.
+* **Gestión de Paquetes (CRUD)**: Capacidad para que el administrador cree, edite y actualice información de envíos.
+
+## 🛠️ Tecnologías Usadas
+* **Frontend**: React, Tailwind CSS, Shadcn UI, Lucide React.
+* **Backend**: Node.js, Express.
+* **Base de Datos**: SQLite con **Drizzle ORM** para una gestión de datos relacional eficiente.
+* **Validación**: Esquemas de **Zod** para asegurar la integridad de los datos de entrada.
+
+## 🔑 Configuración de Seguridad
+Para proteger el acceso administrativo, el sistema implementa una verificación doble:
+1.  [cite_start]**Token de Acceso**: Se requiere un `x-admin-token` que debe coincidir con el secreto del servidor (`1001-XFJHQBENERT-plos`)[cite: 1].
+2.  **Rol de Usuario**: El usuario debe existir en la base de datos y tener el campo `isAdmin` habilitado.
+
+## 🧠 Experiencias Ganadas y Aprendizajes Técnicos
+
+Durante el desarrollo de este proyecto, fortalecí mis habilidades enfrentando retos reales de ingeniería de software:
+
+* **Gestión de Bases de Datos Relacionales**: Diseñé esquemas para Usuarios, Paquetes y Contactos, manejando relaciones y persistencia de datos con Drizzle.
+* **Seguridad y Autenticación**: Implementé flujos seguros de inicio de sesión y middlewares de protección de rutas para prevenir accesos no autorizados.
+* **Arquitectura de API REST**: Construí una API escalable con endpoints para operaciones de lectura y escritura, manejando códigos de estado HTTP apropiados.
+* **Interfaz de Usuario Dinámica (UX/UI)**: Creé dashboards reactivos que proporcionan feedback inmediato al usuario mediante estados de carga y notificaciones.
+* **Resolución de Problemas (Debugging)**: Identifiqué y corregí errores críticos en el manejo de variables de entorno y en el parsing de fechas para asegurar la estabilidad del sistema.
+
+---

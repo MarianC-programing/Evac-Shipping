@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { useAuth } from '@/lib/auth';
 import { insertUserSchema, loginSchema, type InsertUser, type LoginData } from '@shared/schema';
+import { Loader2 } from 'lucide-react';
 
 export default function LoginPage() {
   const [, setLocation] = useLocation();
@@ -118,6 +119,7 @@ export default function LoginPage() {
                       id="firstName"
                       {...registerForm.register('firstName')}
                       placeholder="Juan"
+                      disabled={registerMutation.isPending}
                     />
                     {registerForm.formState.errors.firstName && (
                       <p className="text-sm text-destructive mt-1">
@@ -131,6 +133,7 @@ export default function LoginPage() {
                       id="lastName"
                       {...registerForm.register('lastName')}
                       placeholder="Pérez"
+                      disabled={registerMutation.isPending}
                     />
                     {registerForm.formState.errors.lastName && (
                       <p className="text-sm text-destructive mt-1">
@@ -146,6 +149,7 @@ export default function LoginPage() {
                     type="email"
                     {...registerForm.register('email')}
                     placeholder="juan@email.com"
+                    disabled={registerMutation.isPending}
                   />
                   {registerForm.formState.errors.email && (
                     <p className="text-sm text-destructive mt-1">
@@ -160,6 +164,7 @@ export default function LoginPage() {
                     type="tel"
                     {...registerForm.register('phone')}
                     placeholder="+507 6789-1234"
+                    disabled={registerMutation.isPending}
                   />
                   {registerForm.formState.errors.phone && (
                     <p className="text-sm text-destructive mt-1">
@@ -174,6 +179,7 @@ export default function LoginPage() {
                     type="password"
                     {...registerForm.register('password')}
                     placeholder="••••••••"
+                    disabled={registerMutation.isPending}
                   />
                   {registerForm.formState.errors.password && (
                     <p className="text-sm text-destructive mt-1">
@@ -188,6 +194,7 @@ export default function LoginPage() {
                     type="password"
                     {...registerForm.register('confirmPassword')}
                     placeholder="••••••••"
+                    disabled={registerMutation.isPending}
                   />
                   {registerForm.formState.errors.confirmPassword && (
                     <p className="text-sm text-destructive mt-1">
@@ -206,7 +213,14 @@ export default function LoginPage() {
                   className="w-full"
                   disabled={registerMutation.isPending}
                 >
-                  {registerMutation.isPending ? 'Creando cuenta...' : 'Crear Cuenta'}
+                  {registerMutation.isPending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Creando cuenta...
+                    </>
+                  ) : (
+                    'Crear Cuenta'
+                  )}
                 </Button>
               </form>
               <div className="mt-6 text-center">
@@ -246,6 +260,7 @@ export default function LoginPage() {
                   type="email"
                   {...loginForm.register('email')}
                   placeholder="tu@email.com"
+                  disabled={loginMutation.isPending}
                 />
                 {loginForm.formState.errors.email && (
                   <p className="text-sm text-destructive mt-1">
@@ -260,6 +275,7 @@ export default function LoginPage() {
                   type="password"
                   {...loginForm.register('password')}
                   placeholder="••••••••"
+                  disabled={loginMutation.isPending}
                 />
                 {loginForm.formState.errors.password && (
                   <p className="text-sm text-destructive mt-1">
@@ -286,7 +302,14 @@ export default function LoginPage() {
                 className="w-full"
                 disabled={loginMutation.isPending}
               >
-                {loginMutation.isPending ? 'Iniciando sesión...' : 'Iniciar Sesión'}
+                {loginMutation.isPending ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Iniciando sesión...
+                  </>
+                ) : (
+                  'Iniciar Sesión'
+                )}
               </Button>
             </form>
             <div className="mt-6 text-center">

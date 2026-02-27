@@ -15,7 +15,7 @@ async function verifyAdminAccess(req: Request, res: Response, next: NextFunction
       return res.status(401).json({ message: "Token o ID de usuario faltante" });
     }
 
-    if (adminToken !== process.env.ADMIN_TOKEN) {
+if (adminToken !== process.env.ADMIN_TOKEN) {
       return res.status(403).json({ message: "Token de admin inválido" });
     }
 
@@ -181,7 +181,109 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Packages routes
+  app.get("/api/packages/:userId", async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const userIdNum = parseInt(userId);
+      
+      if (isNaN(userIdNum)) {
+        return res.status(400).json({ message: "ID de usuario inválido" });
+      }
+
+      // Verificar que el usuario existe
+      const user = await storage.getUser(userIdNum);
+      if (!user) {
+        return res.status(404).json({ message: "Usuario no encontrado" });
+      }
+
+      const packages = await storage.getPackagesByUserId(userIdNum);
+      res.json(packages);
+    } catch (error) {
+      res.status(500).json({ message: "Error al obtener paquetes" });
+    }
+  });
+
   // Admin routes (protected with middleware)
+  app.post("/api/admin/packages", verifyAdminAccess, async (req, res) => {
+    try {
+      const { trackingId, userId, description, weight, status } = req.body;
+
+      // Validación de campos requeridos
+      if (!trackingId || !userId || !description || !weight) {
+        return res.status(400).json({ 
+          message: "Campos requeridos: trackingId, userId, description, weight" 
+        });
+      }
+
+      // Verificar que el usuario exista
+      const user = await storage.getUser(parseInt(userId));
+      if (!user) {
+        return res.status(404).json({ message: "Usuario no encontrado" });
+      }
+
+      // Crear el paquete
+      const newPackage = await storage.createPackage({
+        userId: parseInt(userId),
+        description,
+        weight,
+        status: status || 'pending',
+      });
+
+      res.status(201).json({
+        message: `Paquete ${newPackage.trackingId} creado exitosamente`,
+        package: newPackage,
+      });
+    } catch (error) {
+      console.error("Error creando paquete:", error);
+      if (error instanceof Error) {
+        return res.status(400).json({ message: error.message });
+      }
+      res.status(500).json({ message: "Error al crear paquete" });
+    }
+  });
+
+  app.get("/api/admin/packages", verifyAdminAccess, async (req, res) => {
+    try {
+      const allPackages = await storage.getAllPackages();
+      res.json(allPackages);
+    } catch (error) {
+      res.status(500).json({ message: "Error al obtener paquetes" });
+    }
+  });
+
+  app.patch("/api/admin/packages/:packageId", verifyAdminAccess, async (req, res) => {
+    try {
+      const { packageId } = req.params;
+      const { description, weight, status } = req.body;
+
+      if (!description || !weight || !status) {
+        return res.status(400).json({
+          message: "Campos requeridos: description, weight, status",
+        });
+      }
+
+      const updatedPackage = await storage.updatePackage(
+        parseInt(packageId),
+        { description, weight, status }
+      );
+
+      if (!updatedPackage) {
+        return res.status(404).json({ message: "Paquete no encontrado" });
+      }
+
+      res.json({
+        message: `Paquete actualizado exitosamente`,
+        package: updatedPackage,
+      });
+    } catch (error) {
+      console.error("Error actualizando paquete:", error);
+      if (error instanceof Error) {
+        return res.status(400).json({ message: error.message });
+      }
+      res.status(500).json({ message: "Error al actualizar paquete" });
+    }
+  });
   app.get("/api/admin/users", verifyAdminAccess, async (req, res) => {
     try {
       const users = await storage.getAllUsers();

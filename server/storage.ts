@@ -36,6 +36,10 @@ export async function getPackagesByUserId(userId: number): Promise<Package[]> {
   return await db.select().from(packages).where(eq(packages.userId, userId));
 }
 
+export async function getAllPackages(): Promise<Package[]> {
+  return await db.select().from(packages);
+}
+
 export async function getPackageByTrackingId(trackingId: string): Promise<Package | undefined> {
   const [pkg] = await db.select().from(packages).where(eq(packages.trackingId, trackingId));
   return pkg || undefined;
@@ -80,6 +84,16 @@ export async function updatePackageStatus(trackingId: string, status: string, da
     .update(packages)
     .set(updateData)
     .where(eq(packages.trackingId, trackingId))
+    .returning();
+
+  return updatedPackage || undefined;
+}
+
+export async function updatePackage(packageId: number, updates: { description?: string; weight?: string; status?: string }): Promise<Package | undefined> {
+  const [updatedPackage] = await db
+    .update(packages)
+    .set(updates)
+    .where(eq(packages.id, packageId))
     .returning();
 
   return updatedPackage || undefined;
