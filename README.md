@@ -2,7 +2,7 @@
 
 EvacShipping es una plataforma **Full Stack** diseñada para la gestión de envíos desde USA a Panamá. Permite a los usuarios registrarse, rastrear sus paquetes y a los administradores gestionar la base de datos de clientes y mensajes de soporte.
 
-## 🖼️ Vista Previa del Proyecto
+## Vista Previa del Proyecto
 
 ### Panel de Administración
 Gestiona contactos y paquetes con filtros avanzados y actualizaciones de estado en tiempo real.
@@ -14,24 +14,24 @@ Interfaz intuitiva para que el cliente final visualice el progreso de sus envío
 
 
 
-## 🚀 Funcionalidades Principales
+## Funcionalidades Principales
 * **Panel de Usuario**: Visualización de paquetes asignados, detalles de peso y estados de envío.
 * **Panel de Administración**: Gestión centralizada de mensajes de contacto con capacidad de marcar resoluciones.
 * **Seguridad Robustecida**: Autenticación con encriptación de contraseñas mediante **bcrypt** y protección de rutas administrativas.
 * **Gestión de Paquetes (CRUD)**: Capacidad para que el administrador cree, edite y actualice información de envíos.
 
-## 🛠️ Tecnologías Usadas
+## Tecnologías Usadas
 * **Frontend**: React, Tailwind CSS, Shadcn UI, Lucide React.
 * **Backend**: Node.js, Express.
 * **Base de Datos**: SQLite con **Drizzle ORM** para una gestión de datos relacional eficiente.
 * **Validación**: Esquemas de **Zod** para asegurar la integridad de los datos de entrada.
 
-## 🔑 Configuración de Seguridad
+## Configuración de Seguridad
 Para proteger el acceso administrativo, el sistema implementa una verificación doble:
 1.  [cite_start]**Token de Acceso**: Se requiere un `x-admin-token` que debe coincidir con el secreto del servidor (`1001-XFJHQBENERT-plos`)[cite: 1].
 2.  **Rol de Usuario**: El usuario debe existir en la base de datos y tener el campo `isAdmin` habilitado.
 
-## 🧠 Experiencias Ganadas y Aprendizajes Técnicos
+## Experiencias Ganadas y Aprendizajes Técnicos
 
 Durante el desarrollo de este proyecto, fortalecí mis habilidades enfrentando retos reales de ingeniería de software:
 
