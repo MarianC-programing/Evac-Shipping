@@ -61,7 +61,9 @@ export async function createPackage(packageData: InsertPackage & { userId: numbe
 }
 
 export async function updatePackageStatus(trackingId: string, status: string, date?: Date): Promise<Package | undefined> {
-  const updateDate = date || new Date();
+  // Las columnas de fecha son `text` en SQLite: better-sqlite3 no puede enlazar objetos Date.
+  // TODO Sprint 1: con columnas timestamp (Neon) volver a pasar Date.
+  const updateDate = (date || new Date()).toISOString();
   const updateData: any = { status };
 
   // Update relevant date field based on status

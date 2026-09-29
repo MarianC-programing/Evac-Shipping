@@ -28,7 +28,7 @@ Interfaz intuitiva para que el cliente final visualice el progreso de sus envío
 
 ## Configuración de Seguridad
 Para proteger el acceso administrativo, el sistema implementa una verificación doble:
-1.  [cite_start]**Token de Acceso**: Se requiere un `x-admin-token` que debe coincidir con el secreto del servidor (`1001-XFJHQBENERT-plos`)[cite: 1].
+1.  **Token de Acceso**: Se requiere un `x-admin-token` que debe coincidir con la variable de entorno `ADMIN_TOKEN` del servidor (ver `.env.example`; nunca se versiona el valor real).
 2.  **Rol de Usuario**: El usuario debe existir en la base de datos y tener el campo `isAdmin` habilitado.
 
 ## Experiencias Ganadas y Aprendizajes Técnicos
