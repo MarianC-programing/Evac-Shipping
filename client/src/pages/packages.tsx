@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/lib/auth';
+import { AuthLoading } from '@/components/auth-loading';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -35,21 +36,21 @@ const statusIcons: Record<string, React.ReactNode> = {
 };
 
 export default function PackagesPage() {
-  const { user } = useAuth();
+  const { user, status } = useAuth();
   const [, setLocation] = useLocation();
 
   const { data: packages = [], isLoading, isError, error } = useQuery({
-    queryKey: ['packages', user?.id],
+    queryKey: ['packages', 'mine', user?.id],
     queryFn: async () => {
-      if (!user?.id) throw new Error('Usuario no autenticado');
-      
-      const res = await fetch(`/api/packages/${user.id}`);
+      // El servidor devuelve solo los paquetes del usuario de la sesión (no se envía ningún id).
+      const res = await fetch('/api/packages/mine', { credentials: 'include' });
       if (!res.ok) throw new Error('Error al cargar paquetes');
-      
       return (await res.json()) as Package[];
     },
-    enabled: !!user?.id,
+    enabled: !!user,
   });
+
+  if (status === 'loading') return <AuthLoading />;
 
   if (!user) {
     return (

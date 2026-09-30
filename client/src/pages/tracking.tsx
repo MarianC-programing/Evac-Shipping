@@ -1,8 +1,10 @@
+import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/lib/auth';
+import { AuthLoading } from '@/components/auth-loading';
 import { useLocation } from 'wouter';
 import { 
   Package, 
@@ -31,18 +33,20 @@ const statusColors = {
 };
 
 export default function TrackingPage() {
-  const { user, isAuthenticated } = useAuth();
+  const { user, status } = useAuth();
   const [, setLocation] = useLocation();
 
-  if (!isAuthenticated || !user) {
-    setLocation('/login');
-    return null;
-  }
-
   const { data: packages, isLoading } = useQuery<PackageType[]>({
-    queryKey: [`/api/packages/user/${user.id}`],
-    enabled: !!user?.id,
+    queryKey: ['/api/packages/mine'],
+    enabled: !!user,
   });
+
+  useEffect(() => {
+    if (status === 'anonymous') setLocation('/login');
+  }, [status, setLocation]);
+
+  if (status === 'loading') return <AuthLoading />;
+  if (!user) return null;
 
   const activePackages = packages?.filter(pkg => pkg.status !== 'delivered') || [];
   const deliveredPackages = packages?.filter(pkg => pkg.status === 'delivered') || [];

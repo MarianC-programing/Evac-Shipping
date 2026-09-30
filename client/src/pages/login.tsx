@@ -52,7 +52,6 @@ export default function LoginPage() {
         title: '¡Sesión iniciada!',
         description: data.message,
       });
-      console.log('Notificación simulada: Se envió correo de confirmación de login a:', data.user.email);
       setTimeout(() => {
         setLocation('/tracking');
       }, 1500);
@@ -76,7 +75,6 @@ export default function LoginPage() {
         title: 'Cuenta creada',
         description: data.message,
       });
-      console.log('Notificación simulada: Se envió correo de confirmación de registro');
       setTimeout(() => {
         setShowRegister(false);
         registerForm.reset();
