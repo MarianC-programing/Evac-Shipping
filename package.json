@@ -14,7 +14,9 @@
     "db:seed": "tsx scripts/seed.ts",
     "make-admin": "tsx scripts/make-admin.ts",
     "db:import-legacy": "tsx scripts/import-legacy-sqlite.ts",
-    "create-admin": "tsx scripts/create-admin.ts"
+    "create-admin": "tsx scripts/create-admin.ts",
+    "dev:local": "cross-env DATABASE_URL= NODE_ENV=development tsx server/index.ts",
+    "demo:local": "cross-env DATABASE_URL= tsx scripts/seed-demo.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

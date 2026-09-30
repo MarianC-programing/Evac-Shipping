@@ -55,9 +55,13 @@ Requisitos: Node 20+ y [pnpm](https://pnpm.io).
 ```bash
 pnpm install
 cp .env.example .env      # define SESSION_SECRET (openssl rand -hex 32)
-pnpm dev                  # BD local automatica (PGlite en ./data/pglite) + empresa "evac"
+pnpm demo:local           # (una vez) llena la BD LOCAL con un admin, un cliente, paquetes y mensajes de ejemplo
+pnpm dev:local            # http://localhost:5000 usando SIEMPRE la BD local (PGlite en ./data/pglite)
+# pnpm dev                # igual, pero si .env tiene DATABASE_URL se conecta a Neon (datos reales)
 pnpm test                 # pruebas de integracion, incluido el aislamiento entre empresas
 ```
+
+Usuarios de demostración (solo BD local): `admin@demo.com` / `Admin1234` y `cliente@demo.com` / `Cliente1234`.
 
 Comandos de base de datos:
 
