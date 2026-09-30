@@ -1,16 +1,79 @@
-import { drizzle } from 'drizzle-orm/better-sqlite3';
-import Database from 'better-sqlite3';
-import { fileURLToPath } from 'url';
-import { dirname, resolve } from 'path';
-import * as schema from '../shared/schema';
+import "dotenv/config";
+import { dirname, resolve } from "path";
+import { fileURLToPath } from "url";
+import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import * as schema from "../shared/schema";
 
-// Esta es la solución para el error __dirname
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
+/**
+ * Conexion a PostgreSQL.
+ *
+ *  - DATABASE_URL definida  -> Neon (Pool por websocket: soporta transacciones y sesiones).
+ *  - Sin DATABASE_URL y NODE_ENV != production -> PGlite (Postgres real en WASM, sin servidor),
+ *    persistido en PGLITE_DIR (por defecto ./data/pglite). Solo para desarrollo y tests.
+ *  - Sin DATABASE_URL en produccion -> error (nunca caer en una BD local por accidente).
+ */
 
-// Conexión a la base de datos usando una ruta segura
-const sqlite = new Database(resolve(__dirname, '../data/evac-test.sqlite'));
-export const db = drizzle(sqlite, { schema });
+export type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
+export type DriverName = "neon" | "pglite";
 
-// Nota: Hemos quitado la función migrate() de aquí para evitar el error 500
-// ya que sincronizamos manualmente con 'npx drizzle-kit push'
+export interface DbHandle {
+  db: Database;
+  driver: DriverName;
+  /** Aplica las migraciones SQL versionadas en ./drizzle */
+  migrate(): Promise<void>;
+  close(): Promise<void>;
+}
+
+const MIGRATIONS_FOLDER = resolve(dirname(fileURLToPath(import.meta.url)), "../drizzle");
+
+export async function createDbHandle(opts: { url?: string; pgliteDir?: string } = {}): Promise<DbHandle> {
+  const url = (opts.url ?? process.env.DATABASE_URL ?? "").trim();
+
+  if (url) {
+    const { Pool, neonConfig } = await import("@neondatabase/serverless");
+    const { drizzle } = await import("drizzle-orm/neon-serverless");
+    const { migrate } = await import("drizzle-orm/neon-serverless/migrator");
+    const { default: ws } = await import("ws");
+    neonConfig.webSocketConstructor = ws;
+
+    const pool = new Pool({ connectionString: url });
+    const db = drizzle(pool, { schema });
+    return {
+      db: db as unknown as Database,
+      driver: "neon",
+      migrate: () => migrate(db, { migrationsFolder: MIGRATIONS_FOLDER }),
+      close: () => pool.end(),
+    };
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("DATABASE_URL no esta definida. En produccion es obligatoria (connection string de Neon).");
+  }
+
+  const { PGlite } = await import("@electric-sql/pglite");
+  const { drizzle } = await import("drizzle-orm/pglite");
+  const { migrate } = await import("drizzle-orm/pglite/migrator");
+
+  const dir = opts.pgliteDir ?? process.env.PGLITE_DIR ?? "./data/pglite";
+  const client = new PGlite(dir);
+  const db = drizzle(client, { schema });
+  return {
+    db: db as unknown as Database,
+    driver: "pglite",
+    migrate: () => migrate(db, { migrationsFolder: MIGRATIONS_FOLDER }),
+    close: () => client.close(),
+  };
+}
+
+/** Conexion global de la aplicacion (top-level await: ESM). */
+export const dbHandle = await createDbHandle();
+export const db = dbHandle.db;
+
+/** true si el error es una violacion de unicidad de Postgres (23505), opcionalmente de una constraint concreta. */
+export function isUniqueViolation(err: unknown, constraint?: string): boolean {
+  const e = err as { code?: string; constraint?: string; cause?: { code?: string; constraint?: string } } | null;
+  const code = e?.code ?? e?.cause?.code;
+  if (code !== "23505") return false;
+  if (!constraint) return true;
+  return (e?.constraint ?? e?.cause?.constraint) === constraint;
+}

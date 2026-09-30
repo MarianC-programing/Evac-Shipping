@@ -23,7 +23,7 @@ Interfaz intuitiva para que el cliente final visualice el progreso de sus envío
 ## Tecnologías Usadas
 * **Frontend**: React, Tailwind CSS, Shadcn UI, Lucide React.
 * **Backend**: Node.js, Express.
-* **Base de Datos**: SQLite con **Drizzle ORM** para una gestión de datos relacional eficiente.
+* **Base de Datos**: PostgreSQL (**Neon** en producción, **PGlite** local en desarrollo) con **Drizzle ORM**. Modelo **multi-tenant**: cada empresa (casillero/courier) es un `tenant` y todos sus datos van aislados por `tenant_id`.
 * **Validación**: Esquemas de **Zod** para asegurar la integridad de los datos de entrada.
 
 ## Configuración de Seguridad
@@ -42,3 +42,31 @@ Durante el desarrollo de este proyecto, fortalecí mis habilidades enfrentando r
 * **Resolución de Problemas (Debugging)**: Identifiqué y corregí errores críticos en el manejo de variables de entorno y en el parsing de fechas para asegurar la estabilidad del sistema.
 
 ---
+
+## Desarrollo local
+
+Requisitos: Node 20+ y [pnpm](https://pnpm.io).
+
+```bash
+pnpm install
+cp .env.example .env      # define ADMIN_TOKEN (openssl rand -hex 32)
+pnpm dev                  # BD local automatica (PGlite en ./data/pglite) + empresa "evac"
+pnpm test                 # pruebas de integracion, incluido el aislamiento entre empresas
+```
+
+Comandos de base de datos:
+
+| Comando | Qué hace |
+|---|---|
+| `pnpm db:generate` | Genera una migración SQL en `./drizzle` tras cambiar `shared/schema.ts` |
+| `pnpm db:migrate` | Aplica las migraciones (Neon si hay `DATABASE_URL`, si no PGlite) |
+| `pnpm db:seed -- slug "Nombre" PREFIJO` | Crea una empresa (tenant) |
+| `pnpm create-admin correo@x.com "Nombre Apellido" [slug]` | Crea el administrador de una empresa con contraseña aleatoria (se imprime una sola vez). Idempotente |
+| `pnpm make-admin correo@x.com [slug]` | Convierte a un usuario ya registrado en administrador |
+| `pnpm db:import-legacy -- ruta.sqlite [slug]` | Importa datos de la BD SQLite anterior a una empresa |
+
+### Producción (Neon)
+
+1. Crea un proyecto en [Neon](https://console.neon.tech) y define `DATABASE_URL` (obligatoria en producción).
+2. `pnpm db:migrate && pnpm db:seed && pnpm create-admin correo@x.com "Nombre Apellido"`
+3. Con `TENANT_BASE_DOMAIN=tudominio.com`, la empresa se elige por subdominio (`acme.tudominio.com`).

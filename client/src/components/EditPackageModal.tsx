@@ -32,6 +32,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import type { Package } from '@shared/schema';
+import { PACKAGE_STATUSES, PACKAGE_STATUS_LABELS } from '@shared/package-status';
 
 const editPackageSchema = z.object({
   description: z.string().min(1, "La descripción es requerida"),
@@ -50,13 +51,7 @@ interface EditPackageModalProps {
   onPackageUpdated?: () => void;
 }
 
-const STATUS_OPTIONS = [
-  { value: 'pending', label: 'Pendiente' },
-  { value: 'transit', label: 'En Tránsito' },
-  { value: 'arrived', label: 'Llegó al Casillero' },
-  { value: 'ready', label: 'Listo para Retirar' },
-  { value: 'delivered', label: 'Entregado' },
-];
+const STATUS_OPTIONS = PACKAGE_STATUSES.map((value) => ({ value, label: PACKAGE_STATUS_LABELS[value] }));
 
 export default function EditPackageModal({
   package: pkg,

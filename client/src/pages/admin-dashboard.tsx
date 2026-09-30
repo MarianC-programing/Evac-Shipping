@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import CreatePackageModal from '@/components/CreatePackageModal';
 import EditPackageModal from '@/components/EditPackageModal';
 import type { Contact, Package } from '@shared/schema';
+import { PACKAGE_STATUS_LABELS, type PackageStatus } from '@shared/package-status';
 import { AlertCircle, RefreshCw, Mail, User, CheckCircle2, Loader2, Filter, Edit2, Package as PackageIcon, Search } from 'lucide-react';
 
 export default function AdminDashboard() {
@@ -395,11 +396,7 @@ export default function AdminDashboard() {
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline">
-                          {pkg.status === 'pending' && 'Pendiente'}
-                          {pkg.status === 'transit' && 'En Tránsito'}
-                          {pkg.status === 'arrived' && 'Llegó'}
-                          {pkg.status === 'ready' && 'Listo'}
-                          {pkg.status === 'delivered' && 'Entregado'}
+                          {PACKAGE_STATUS_LABELS[pkg.status as PackageStatus] ?? pkg.status}
                         </Badge>
                       </TableCell>
                       <TableCell>

@@ -2,6 +2,8 @@ import "dotenv/config";
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { dbHandle } from "./db";
+import { ensureTenant } from "./storage";
 
 const app = express();
 app.use(express.json());
@@ -38,6 +40,17 @@ app.use((req, res, next) => {
 });
 
 (async () => {
+  // Desarrollo con PGlite: BD autogestionada (migraciones + empresa por defecto).
+  // Con Neon las migraciones se aplican de forma explicita: pnpm db:migrate && pnpm db:seed
+  if (dbHandle.driver === "pglite") {
+    await dbHandle.migrate();
+    const tenant = await ensureTenant({
+      slug: process.env.DEFAULT_TENANT_SLUG || "evac",
+      name: process.env.DEFAULT_TENANT_NAME || "Evac Shipping",
+    });
+    log(`BD local (PGlite) lista. Empresa por defecto: ${tenant.slug}`);
+  }
+
   const server = await registerRoutes(app);
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
