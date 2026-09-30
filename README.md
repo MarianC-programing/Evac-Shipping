@@ -26,10 +26,15 @@ Interfaz intuitiva para que el cliente final visualice el progreso de sus envío
 * **Base de Datos**: PostgreSQL (**Neon** en producción, **PGlite** local en desarrollo) con **Drizzle ORM**. Modelo **multi-tenant**: cada empresa (casillero/courier) es un `tenant` y todos sus datos van aislados por `tenant_id`.
 * **Validación**: Esquemas de **Zod** para asegurar la integridad de los datos de entrada.
 
-## Configuración de Seguridad
-Para proteger el acceso administrativo, el sistema implementa una verificación doble:
-1.  **Token de Acceso**: Se requiere un `x-admin-token` que debe coincidir con la variable de entorno `ADMIN_TOKEN` del servidor (ver `.env.example`; nunca se versiona el valor real).
-2.  **Rol de Usuario**: El usuario debe existir en la base de datos y tener el campo `isAdmin` habilitado.
+## Seguridad
+
+* **Sesiones**: cookie `evac.sid` (`HttpOnly`, `SameSite=Lax`, `Secure` en producción, 7 días). El id se regenera al iniciar sesión (anti *session fixation*) y los datos de sesión viven en PostgreSQL (tabla `sessions`), por lo que cerrar sesión la invalida también en el servidor.
+* **Autorización**: `requireAuth` / `requireAdmin` leen al usuario de la base de datos en cada petición (un cambio de rol es inmediato). Un usuario solo puede consultar sus propios paquetes (`GET /api/packages/mine`); no existe ninguna ruta que acepte el id de otro usuario.
+* **Aislamiento entre empresas**: la sesión queda ligada al *tenant* donde se creó y es inválida en cualquier otro.
+* **Contraseñas**: bcrypt; nunca se devuelven en la API. El login tarda lo mismo si el correo existe o no.
+* **Defensas**: cabeceras de `helmet` con CSP estricta (solo compilado), verificación de `Origin` en escrituras (anti-CSRF), límites de intentos de login (por IP y por cuenta), de registro y de contacto, validación **Zod** en todos los endpoints con límites de longitud, y logs sin cuerpos de respuesta.
+* **Rastreo público** (`/api/packages/track/:id`): solo estado y fechas, nunca datos del cliente.
+* El sistema anterior de `x-admin-token` fue **eliminado**: ya no hay secretos compartidos que rotar.
 
 ## Experiencias Ganadas y Aprendizajes Técnicos
 
@@ -49,7 +54,7 @@ Requisitos: Node 20+ y [pnpm](https://pnpm.io).
 
 ```bash
 pnpm install
-cp .env.example .env      # define ADMIN_TOKEN (openssl rand -hex 32)
+cp .env.example .env      # define SESSION_SECRET (openssl rand -hex 32)
 pnpm dev                  # BD local automatica (PGlite en ./data/pglite) + empresa "evac"
 pnpm test                 # pruebas de integracion, incluido el aislamiento entre empresas
 ```
@@ -67,6 +72,6 @@ Comandos de base de datos:
 
 ### Producción (Neon)
 
-1. Crea un proyecto en [Neon](https://console.neon.tech) y define `DATABASE_URL` (obligatoria en producción).
+1. Crea un proyecto en [Neon](https://console.neon.tech) y define `DATABASE_URL` y `SESSION_SECRET` (ambas obligatorias en producción).
 2. `pnpm db:migrate && pnpm db:seed && pnpm create-admin correo@x.com "Nombre Apellido"`
 3. Con `TENANT_BASE_DOMAIN=tudominio.com`, la empresa se elige por subdominio (`acme.tudominio.com`).
