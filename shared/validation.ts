@@ -7,14 +7,16 @@ import { PACKAGE_STATUSES, DEFAULT_PACKAGE_STATUS } from "./package-status";
  * codigo de base de datos.
  */
 
-const email = z.string().trim().toLowerCase().email("Email inválido");
+const email = z.string().trim().toLowerCase().email("Email inválido").max(254, "Email demasiado largo");
+const name = (label: string) => z.string().trim().min(1, `${label} requerido`).max(100, `${label} demasiado largo`);
+const phone = z.string().trim().max(30, "Teléfono demasiado largo").optional().nullable();
 
 export const insertUserSchema = z
   .object({
-    firstName: z.string().trim().min(1, "Nombre requerido"),
-    lastName: z.string().trim().min(1, "Apellido requerido"),
+    firstName: name("Nombre"),
+    lastName: name("Apellido"),
     email,
-    phone: z.string().optional().nullable(),
+    phone,
     // bcrypt solo considera los primeros 72 bytes
     password: z
       .string()
@@ -49,14 +51,48 @@ export const insertPackageSchema = z.object({
 });
 
 export const insertContactSchema = z.object({
-  firstName: z.string().trim().min(1, "Nombre requerido"),
-  lastName: z.string().trim().min(1, "Apellido requerido"),
+  firstName: name("Nombre"),
+  lastName: name("Apellido"),
   email,
-  phone: z.string().optional().nullable(),
-  type: z.string().min(1, "Tipo requerido"),
-  packageNumber: z.string().optional().nullable(),
-  message: z.string().min(1, "Mensaje requerido"),
+  phone,
+  type: z.string().trim().min(1, "Tipo requerido").max(50, "Tipo demasiado largo"),
+  packageNumber: z.string().trim().max(60, "Número de paquete demasiado largo").optional().nullable(),
+  message: z.string().trim().min(1, "Mensaje requerido").max(5000, "Mensaje demasiado largo (máximo 5000 caracteres)"),
 });
+
+// ---------------------------------------------------------------------------
+// Endpoints de administracion y parametros
+// ---------------------------------------------------------------------------
+
+/** id numerico positivo (params de URL llegan como texto) */
+export const idParamSchema = z.coerce.number().int("ID inválido").positive("ID inválido");
+
+/** trackingId recibido por URL: solo se limita su tamaño (el formato lo define el servidor) */
+export const trackingIdParamSchema = z.string().trim().min(1).max(40);
+
+const packageText = {
+  description: z.string().trim().min(1, "Descripción requerida").max(500, "Descripción demasiado larga"),
+  weight: z.string().trim().min(1, "Peso requerido").max(50, "Peso demasiado largo"),
+};
+
+/** Crear paquete desde el admin. Cualquier otro campo (p. ej. trackingId) se descarta: lo genera el servidor. */
+export const adminCreatePackageSchema = z.object({
+  userId: idParamSchema,
+  ...packageText,
+  status: packageStatusSchema.optional(),
+});
+
+export const adminUpdatePackageSchema = z.object({
+  ...packageText,
+  status: packageStatusSchema,
+});
+
+export const updatePackageStatusSchema = z.object({
+  status: packageStatusSchema,
+  date: z.string().datetime({ offset: true }).optional(),
+});
+
+export const setContactResolvedSchema = z.object({ resolved: z.boolean() });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type LoginData = z.infer<typeof loginSchema>;
