@@ -1,18 +1,20 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import bcrypt from "bcryptjs";
-import * as storage from "./storage";
-import { insertUserSchema, loginSchema, insertContactSchema, type LoginData } from "@shared/schema";
 import { z, ZodError } from "zod";
+import * as storage from "./storage";
+import { resolveTenant } from "./tenant";
+import { insertUserSchema, loginSchema, insertContactSchema, packageStatusSchema, type LoginData } from "@shared/validation";
 
-// Estados aceptados por el endpoint de cambio de estado.
-// TODO Sprint 1: mover a una constante unica en shared/ y reutilizar en schema, storage y frontend.
+/** Tenant de la peticion (lo garantiza el middleware resolveTenant en todo /api). */
+const tenantIdOf = (req: Request): number => req.tenant!.id;
+
 const updateStatusSchema = z.object({
-  status: z.enum(["received_us", "pending", "transit", "arrived", "ready", "delivered"]),
+  status: packageStatusSchema,
   date: z.string().datetime({ offset: true }).optional(),
 });
 
-// Middleware para verificar acceso de admin
+// Middleware para verificar acceso de admin (se reemplaza por sesiones en el Sprint 2)
 async function verifyAdminAccess(req: Request, res: Response, next: NextFunction) {
   try {
     const adminToken = req.headers["x-admin-token"];
@@ -22,12 +24,17 @@ async function verifyAdminAccess(req: Request, res: Response, next: NextFunction
       return res.status(401).json({ message: "Token o ID de usuario faltante" });
     }
 
-if (adminToken !== process.env.ADMIN_TOKEN) {
+    if (adminToken !== process.env.ADMIN_TOKEN) {
       return res.status(403).json({ message: "Token de admin inválido" });
     }
 
-    // Verificar que el usuario existe y es admin
-    const user = await storage.getUser(parseInt(userId as string));
+    const id = Number(userId);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(401).json({ message: "ID de usuario inválido" });
+    }
+
+    // El usuario debe existir EN ESTE tenant y ser admin
+    const user = await storage.getUser(tenantIdOf(req), id);
     if (!user) {
       return res.status(404).json({ message: "Usuario no encontrado" });
     }
@@ -36,43 +43,47 @@ if (adminToken !== process.env.ADMIN_TOKEN) {
       return res.status(403).json({ message: "Acceso denegado: no tiene permisos de administrador" });
     }
 
-    // Pasar el usuario al siguiente middleware
     (req as any).user = user;
     next();
   } catch (error) {
+    console.error("[admin] error verificando permisos:", error);
     res.status(500).json({ message: "Error al verificar permisos de admin" });
   }
 }
 
+const parseId = (value: string): number | null => {
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 ? n : null;
+};
+
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Auth routes
+  // Toda la API opera dentro de un tenant
+  app.use("/api", resolveTenant);
+
+  // ------------------------------- Auth -------------------------------
   app.post("/api/auth/register", async (req, res) => {
     try {
       const userData = insertUserSchema.parse(req.body);
-      
-      // Check if user already exists
-      const existingUser = await storage.getUserByEmail(userData.email);
+      const tenantId = tenantIdOf(req);
+
+      const existingUser = await storage.getUserByEmail(tenantId, userData.email);
       if (existingUser) {
         return res.status(400).json({ message: "El usuario ya existe con este email" });
       }
 
-      // Remove confirmPassword before creating user
       const { confirmPassword, ...userDataWithoutConfirm } = userData;
-      const newUser = await storage.createUser(userDataWithoutConfirm);
-      
-      // Don't return password in response
+      const newUser = await storage.createUser(tenantId, userDataWithoutConfirm);
+
       const { password, ...userResponse } = newUser;
-      
-      res.status(201).json({ 
-        message: "Usuario creado exitosamente. Se ha enviado un email de confirmación.",
-        user: userResponse 
-      });
+      res.status(201).json({ message: "Usuario creado exitosamente.", user: userResponse });
     } catch (error) {
-      // El detalle real se registra solo en el servidor; nunca se devuelve al cliente.
-      console.error("[register] error:", error);
       if (error instanceof ZodError) {
         return res.status(400).json({ message: "Datos inválidos", errors: error.errors });
       }
+      if (error instanceof storage.DuplicateEmailError) {
+        return res.status(400).json({ message: "El usuario ya existe con este email" });
+      }
+      console.error("[register] error:", error);
       res.status(500).json({ message: "Error interno del servidor" });
     }
   });
@@ -80,59 +91,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/auth/login", async (req, res) => {
     try {
       const loginData: LoginData = loginSchema.parse(req.body);
-      
-      const user = await storage.getUserByEmail(loginData.email);
-      
-      // Validar contraseña con bcrypt
-      const isPasswordValid = user && await bcrypt.compare(loginData.password, user.password);
+
+      const user = await storage.getUserByEmail(tenantIdOf(req), loginData.email);
+      const isPasswordValid = user && (await bcrypt.compare(loginData.password, user.password));
       if (!user || !isPasswordValid) {
         return res.status(401).json({ message: "Credenciales inválidas" });
       }
 
-      // Don't return password in response
       const { password, ...userResponse } = user;
-      
-      res.json({ 
-        message: "Sesión iniciada exitosamente. Se ha enviado una confirmación a tu correo.",
-        user: userResponse 
-      });
+      res.json({ message: "Sesión iniciada exitosamente.", user: userResponse });
     } catch (error) {
       if (error instanceof ZodError) {
-        return res.status(400).json({ 
-          message: "Datos inválidos", 
-          errors: error.errors 
-        });
+        return res.status(400).json({ message: "Datos inválidos", errors: error.errors });
       }
+      console.error("[login] error:", error);
       res.status(500).json({ message: "Error interno del servidor" });
     }
   });
 
-  // Package routes
+  // ------------------------------ Packages ----------------------------
+  // TODO Sprint 2: estas rutas deben exigir sesion y devolver solo los paquetes del usuario autenticado.
   app.get("/api/packages/user/:userId", async (req, res) => {
     try {
-      const userId = parseInt(req.params.userId);
-      if (isNaN(userId)) {
+      const userId = parseId(req.params.userId);
+      if (userId === null) {
         return res.status(400).json({ message: "ID de usuario inválido" });
       }
-
-      const packages = await storage.getPackagesByUserId(userId);
-      res.json(packages);
+      res.json(await storage.getPackagesByUserId(tenantIdOf(req), userId));
     } catch (error) {
+      console.error("[packages] error:", error);
       res.status(500).json({ message: "Error al obtener paquetes" });
     }
   });
 
   app.get("/api/packages/track/:trackingId", async (req, res) => {
     try {
-      const trackingId = req.params.trackingId;
-      const packageInfo = await storage.getPackageByTrackingId(trackingId);
-      
+      const packageInfo = await storage.getPackageByTrackingId(tenantIdOf(req), req.params.trackingId);
       if (!packageInfo) {
         return res.status(404).json({ message: "Paquete no encontrado" });
       }
-
       res.json(packageInfo);
     } catch (error) {
+      console.error("[track] error:", error);
       res.status(500).json({ message: "Error al rastrear paquete" });
     }
   });
@@ -140,99 +140,92 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Solo administradores pueden cambiar el estado de un paquete.
   app.patch("/api/packages/:trackingId/status", verifyAdminAccess, async (req, res) => {
     try {
-      const { trackingId } = req.params;
       const { status, date } = updateStatusSchema.parse(req.body);
-
       const updatedPackage = await storage.updatePackageStatus(
-        trackingId,
+        tenantIdOf(req),
+        req.params.trackingId,
         status,
         date ? new Date(date) : undefined
       );
-      
       if (!updatedPackage) {
         return res.status(404).json({ message: "Paquete no encontrado" });
       }
-
       res.json(updatedPackage);
     } catch (error) {
       if (error instanceof ZodError) {
         return res.status(400).json({ message: "Datos inválidos", errors: error.errors });
       }
+      console.error("[status] error:", error);
       res.status(500).json({ message: "Error al actualizar estado del paquete" });
     }
   });
 
-  // Contact routes
-  app.post("/api/contact", async (req, res) => {
-    try {
-      const contactData = insertContactSchema.parse(req.body);
-      const newContact = await storage.createContact(contactData);
-      
-      res.status(201).json({ 
-        message: "Mensaje enviado exitosamente. Te contactaremos dentro de 24 horas.",
-        contact: newContact 
-      });
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({ 
-          message: "Datos inválidos", 
-          errors: error.errors 
-        });
-      }
-      res.status(500).json({ message: "Error al enviar mensaje" });
-    }
-  });
-
-  // GET /api/contacts (publico) eliminado: exponia datos personales de clientes.
-  // El listado vive en GET /api/admin/contacts, protegido por verifyAdminAccess.
-
-  // Packages routes
+  // TODO Sprint 2: duplicada de /api/packages/user/:userId (ambas las usa el frontend hoy).
   app.get("/api/packages/:userId", async (req, res) => {
     try {
-      const { userId } = req.params;
-      const userIdNum = parseInt(userId);
-      
-      if (isNaN(userIdNum)) {
+      const userId = parseId(req.params.userId);
+      if (userId === null) {
         return res.status(400).json({ message: "ID de usuario inválido" });
       }
-
-      // Verificar que el usuario existe
-      const user = await storage.getUser(userIdNum);
+      const tenantId = tenantIdOf(req);
+      const user = await storage.getUser(tenantId, userId);
       if (!user) {
         return res.status(404).json({ message: "Usuario no encontrado" });
       }
-
-      const packages = await storage.getPackagesByUserId(userIdNum);
-      res.json(packages);
+      res.json(await storage.getPackagesByUserId(tenantId, userId));
     } catch (error) {
+      console.error("[packages] error:", error);
       res.status(500).json({ message: "Error al obtener paquetes" });
     }
   });
 
-  // Admin routes (protected with middleware)
+  // ------------------------------ Contacts ----------------------------
+  app.post("/api/contact", async (req, res) => {
+    try {
+      const contactData = insertContactSchema.parse(req.body);
+      const newContact = await storage.createContact(tenantIdOf(req), contactData);
+      res.status(201).json({
+        message: "Mensaje enviado exitosamente. Te contactaremos dentro de 24 horas.",
+        contact: newContact,
+      });
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ message: "Datos inválidos", errors: error.errors });
+      }
+      console.error("[contact] error:", error);
+      res.status(500).json({ message: "Error al enviar mensaje" });
+    }
+  });
+
+  // ------------------------------- Admin ------------------------------
   app.post("/api/admin/packages", verifyAdminAccess, async (req, res) => {
     try {
-      const { trackingId, userId, description, weight, status } = req.body;
+      // trackingId del cliente se ignora: lo genera el servidor
+      const { userId, description, weight, status } = req.body;
 
-      // Validación de campos requeridos
-      if (!trackingId || !userId || !description || !weight) {
-        return res.status(400).json({ 
-          message: "Campos requeridos: trackingId, userId, description, weight" 
-        });
+      if (!userId || !description || !weight) {
+        return res.status(400).json({ message: "Campos requeridos: userId, description, weight" });
+      }
+      const parsedStatus = packageStatusSchema.default("received_us").safeParse(status || undefined);
+      if (!parsedStatus.success) {
+        return res.status(400).json({ message: "Estado inválido" });
+      }
+      const uid = parseId(String(userId));
+      if (uid === null) {
+        return res.status(400).json({ message: "userId inválido" });
       }
 
-      // Verificar que el usuario exista
-      const user = await storage.getUser(parseInt(userId));
+      const tenantId = tenantIdOf(req);
+      const user = await storage.getUser(tenantId, uid);
       if (!user) {
         return res.status(404).json({ message: "Usuario no encontrado" });
       }
 
-      // Crear el paquete
-      const newPackage = await storage.createPackage({
-        userId: parseInt(userId),
-        description,
-        weight,
-        status: status || 'pending',
+      const newPackage = await storage.createPackage(tenantId, {
+        userId: uid,
+        description: String(description),
+        weight: String(weight),
+        status: parsedStatus.data,
       });
 
       res.status(201).json({
@@ -240,86 +233,83 @@ export async function registerRoutes(app: Express): Promise<Server> {
         package: newPackage,
       });
     } catch (error) {
-      console.error("Error creando paquete:", error);
-      if (error instanceof Error) {
-        return res.status(400).json({ message: error.message });
-      }
+      console.error("[admin] error creando paquete:", error);
       res.status(500).json({ message: "Error al crear paquete" });
     }
   });
 
   app.get("/api/admin/packages", verifyAdminAccess, async (req, res) => {
     try {
-      const allPackages = await storage.getAllPackages();
-      res.json(allPackages);
+      res.json(await storage.getAllPackages(tenantIdOf(req)));
     } catch (error) {
+      console.error("[admin] error listando paquetes:", error);
       res.status(500).json({ message: "Error al obtener paquetes" });
     }
   });
 
   app.patch("/api/admin/packages/:packageId", verifyAdminAccess, async (req, res) => {
     try {
-      const { packageId } = req.params;
       const { description, weight, status } = req.body;
 
       if (!description || !weight || !status) {
-        return res.status(400).json({
-          message: "Campos requeridos: description, weight, status",
-        });
+        return res.status(400).json({ message: "Campos requeridos: description, weight, status" });
+      }
+      const parsedStatus = packageStatusSchema.safeParse(status);
+      if (!parsedStatus.success) {
+        return res.status(400).json({ message: "Estado inválido" });
+      }
+      const packageId = parseId(req.params.packageId);
+      if (packageId === null) {
+        return res.status(400).json({ message: "ID de paquete inválido" });
       }
 
-      const updatedPackage = await storage.updatePackage(
-        parseInt(packageId),
-        { description, weight, status }
-      );
-
+      const updatedPackage = await storage.updatePackage(tenantIdOf(req), packageId, {
+        description: String(description),
+        weight: String(weight),
+        status: parsedStatus.data,
+      });
       if (!updatedPackage) {
         return res.status(404).json({ message: "Paquete no encontrado" });
       }
 
-      res.json({
-        message: `Paquete actualizado exitosamente`,
-        package: updatedPackage,
-      });
+      res.json({ message: "Paquete actualizado exitosamente", package: updatedPackage });
     } catch (error) {
-      console.error("Error actualizando paquete:", error);
-      if (error instanceof Error) {
-        return res.status(400).json({ message: error.message });
-      }
+      console.error("[admin] error actualizando paquete:", error);
       res.status(500).json({ message: "Error al actualizar paquete" });
     }
   });
+
   app.get("/api/admin/users", verifyAdminAccess, async (req, res) => {
     try {
-      const users = await storage.getAllUsers();
-      // No retornar contraseñas en la respuesta
-      const usersWithoutPasswords = users.map(({ password, ...user }) => user);
-      res.json(usersWithoutPasswords);
+      const allUsers = await storage.getAllUsers(tenantIdOf(req));
+      res.json(allUsers.map(({ password, ...user }) => user));
     } catch (error) {
+      console.error("[admin] error listando usuarios:", error);
       res.status(500).json({ message: "Error al obtener usuarios" });
     }
   });
 
   app.get("/api/admin/contacts", verifyAdminAccess, async (req, res) => {
     try {
-      const contacts = await storage.getContacts();
-      res.json(contacts);
+      res.json(await storage.getContacts(tenantIdOf(req)));
     } catch (error) {
+      console.error("[admin] error listando contactos:", error);
       res.status(500).json({ message: "Error al obtener contactos" });
     }
   });
 
   app.patch("/api/admin/contacts/:contactId/resolved", verifyAdminAccess, async (req, res) => {
     try {
-      const { contactId } = req.params;
       const { resolved } = req.body;
-
       if (typeof resolved !== "boolean") {
         return res.status(400).json({ message: "Campo 'resolved' debe ser boolean" });
       }
+      const contactId = parseId(req.params.contactId);
+      if (contactId === null) {
+        return res.status(400).json({ message: "ID de contacto inválido" });
+      }
 
-      const updatedContact = await storage.updateContactResolved(parseInt(contactId), resolved);
-
+      const updatedContact = await storage.updateContactResolved(tenantIdOf(req), contactId, resolved);
       if (!updatedContact) {
         return res.status(404).json({ message: "Contacto no encontrado" });
       }
@@ -329,6 +319,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         contact: updatedContact,
       });
     } catch (error) {
+      console.error("[admin] error actualizando contacto:", error);
       res.status(500).json({ message: "Error al actualizar estado del contacto" });
     }
   });

@@ -11,7 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
-import { insertContactSchema, type InsertContact } from '@shared/schema';
+import { insertContactSchema, type InsertContact } from '@shared/validation';
 import { 
   Phone, 
   Mail, 

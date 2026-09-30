@@ -173,7 +173,7 @@ export default function PackagesPage() {
               <CardTitle className="text-sm font-medium text-gray-600">Pendientes</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-3xl font-bold">{packages.filter(p => p.status === 'pending').length}</p>
+              <p className="text-3xl font-bold">{packages.filter(p => p.status === 'received_us').length}</p>
             </CardContent>
           </Card>
           <Card>

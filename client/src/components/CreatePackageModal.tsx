@@ -33,6 +33,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Plus } from 'lucide-react';
 import type { User } from '@shared/schema';
+import { PACKAGE_STATUSES, PACKAGE_STATUS_LABELS, DEFAULT_PACKAGE_STATUS } from '@shared/package-status';
 
 const createPackageSchema = z.object({
   trackingId: z.string().min(5, "ID de rastreo debe tener al menos 5 caracteres"),
@@ -50,13 +51,7 @@ interface CreatePackageModalProps {
   onPackageCreated?: () => void;
 }
 
-const STATUS_OPTIONS = [
-  { value: 'pending', label: 'Pendiente' },
-  { value: 'transit', label: 'En Tránsito' },
-  { value: 'arrived', label: 'Llegó al Casillero' },
-  { value: 'ready', label: 'Listo para Retirar' },
-  { value: 'delivered', label: 'Entregado' },
-];
+const STATUS_OPTIONS = PACKAGE_STATUSES.map((value) => ({ value, label: PACKAGE_STATUS_LABELS[value] }));
 
 export default function CreatePackageModal({
   adminToken,
@@ -73,7 +68,7 @@ export default function CreatePackageModal({
       userId: '',
       description: '',
       weight: '',
-      status: 'pending',
+      status: DEFAULT_PACKAGE_STATUS,
     },
   });
 

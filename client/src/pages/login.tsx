@@ -11,7 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { useAuth } from '@/lib/auth';
-import { insertUserSchema, loginSchema, type InsertUser, type LoginData } from '@shared/schema';
+import { insertUserSchema, loginSchema, type InsertUser, type LoginData } from '@shared/validation';
 import { Loader2 } from 'lucide-react';
 
 export default function LoginPage() {
