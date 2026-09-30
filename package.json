@@ -13,7 +13,8 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
     "make-admin": "tsx scripts/make-admin.ts",
-    "db:import-legacy": "tsx scripts/import-legacy-sqlite.ts"
+    "db:import-legacy": "tsx scripts/import-legacy-sqlite.ts",
+    "create-admin": "tsx scripts/create-admin.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

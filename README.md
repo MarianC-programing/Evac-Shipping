@@ -61,11 +61,12 @@ Comandos de base de datos:
 | `pnpm db:generate` | Genera una migración SQL en `./drizzle` tras cambiar `shared/schema.ts` |
 | `pnpm db:migrate` | Aplica las migraciones (Neon si hay `DATABASE_URL`, si no PGlite) |
 | `pnpm db:seed -- slug "Nombre" PREFIJO` | Crea una empresa (tenant) |
-| `pnpm make-admin correo@x.com [slug]` | Convierte a un usuario concreto en administrador |
+| `pnpm create-admin correo@x.com "Nombre Apellido" [slug]` | Crea el administrador de una empresa con contraseña aleatoria (se imprime una sola vez). Idempotente |
+| `pnpm make-admin correo@x.com [slug]` | Convierte a un usuario ya registrado en administrador |
 | `pnpm db:import-legacy -- ruta.sqlite [slug]` | Importa datos de la BD SQLite anterior a una empresa |
 
 ### Producción (Neon)
 
 1. Crea un proyecto en [Neon](https://console.neon.tech) y define `DATABASE_URL` (obligatoria en producción).
-2. `pnpm db:migrate && pnpm db:seed`
+2. `pnpm db:migrate && pnpm db:seed && pnpm create-admin correo@x.com "Nombre Apellido"`
 3. Con `TENANT_BASE_DOMAIN=tudominio.com`, la empresa se elige por subdominio (`acme.tudominio.com`).
