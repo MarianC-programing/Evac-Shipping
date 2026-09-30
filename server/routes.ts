@@ -3,7 +3,14 @@ import { createServer, type Server } from "http";
 import bcrypt from "bcryptjs";
 import * as storage from "./storage";
 import { insertUserSchema, loginSchema, insertContactSchema, type LoginData } from "@shared/schema";
-import { ZodError } from "zod";
+import { z, ZodError } from "zod";
+
+// Estados aceptados por el endpoint de cambio de estado.
+// TODO Sprint 1: mover a una constante unica en shared/ y reutilizar en schema, storage y frontend.
+const updateStatusSchema = z.object({
+  status: z.enum(["received_us", "pending", "transit", "arrived", "ready", "delivered"]),
+  date: z.string().datetime({ offset: true }).optional(),
+});
 
 // Middleware para verificar acceso de admin
 async function verifyAdminAccess(req: Request, res: Response, next: NextFunction) {
@@ -61,12 +68,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         user: userResponse 
       });
     } catch (error) {
-      console.error("DETALLE DEL ERROR:", error); // Esto imprimirá el fallo real en tu terminal
+      // El detalle real se registra solo en el servidor; nunca se devuelve al cliente.
+      console.error("[register] error:", error);
       if (error instanceof ZodError) {
         return res.status(400).json({ message: "Datos inválidos", errors: error.errors });
       }
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      res.status(500).json({ message: "Error interno", detail: errorMessage });
+      res.status(500).json({ message: "Error interno del servidor" });
     }
   });
 
@@ -130,14 +137,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/packages/:trackingId/status", async (req, res) => {
+  // Solo administradores pueden cambiar el estado de un paquete.
+  app.patch("/api/packages/:trackingId/status", verifyAdminAccess, async (req, res) => {
     try {
       const { trackingId } = req.params;
-      const { status, date } = req.body;
-      
+      const { status, date } = updateStatusSchema.parse(req.body);
+
       const updatedPackage = await storage.updatePackageStatus(
-        trackingId, 
-        status, 
+        trackingId,
+        status,
         date ? new Date(date) : undefined
       );
       
@@ -147,6 +155,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(updatedPackage);
     } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ message: "Datos inválidos", errors: error.errors });
+      }
       res.status(500).json({ message: "Error al actualizar estado del paquete" });
     }
   });
@@ -172,14 +183,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/contacts", async (req, res) => {
-    try {
-      const contacts = await storage.getContacts();
-      res.json(contacts);
-    } catch (error) {
-      res.status(500).json({ message: "Error al obtener contactos" });
-    }
-  });
+  // GET /api/contacts (publico) eliminado: exponia datos personales de clientes.
+  // El listado vive en GET /api/admin/contacts, protegido por verifyAdminAccess.
 
   // Packages routes
   app.get("/api/packages/:userId", async (req, res) => {
@@ -326,6 +331,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       res.status(500).json({ message: "Error al actualizar estado del contacto" });
     }
+  });
+
+  // Cualquier /api no definido responde 404 JSON (evita que caiga al fallback HTML de la SPA).
+  app.use("/api", (_req, res) => {
+    res.status(404).json({ message: "Ruta no encontrada" });
   });
 
   const httpServer = createServer(app);

@@ -54,23 +54,14 @@ app.use((req, res, next) => {
   if (app.get("env") === "development") {
     await setupVite(app, server);
   } else {
+    // serveStatic ya sirve los archivos y hace el fallback a index.html (SPA).
     serveStatic(app);
-    // Catch-all para rutas no-API: servir index.html desde dist/public
-    const path = require('path');
-    const fs = require('fs');
-    app.get(/^\/(?!api).*/, (req, res) => {
-      const indexPath = path.join(__dirname, '../dist/public/index.html');
-      if (fs.existsSync(indexPath)) {
-        res.sendFile(indexPath);
-      } else {
-        res.status(404).send('index.html not found');
-      }
-    });
   }
 
-  
-  const port = 5000;
-  server.listen(port, "localhost", () =>{
-    log(`serving on port ${port}`);
+  const port = Number(process.env.PORT) || 5000;
+  // En produccion (contenedor/hosting) hay que escuchar en todas las interfaces.
+  const host = app.get("env") === "development" ? "localhost" : "0.0.0.0";
+  server.listen(port, host, () => {
+    log(`serving on ${host}:${port}`);
   });
 })();
