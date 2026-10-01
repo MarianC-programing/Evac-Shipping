@@ -6,36 +6,18 @@ import { dbHandle } from "./db";
 import { ensureTenant } from "./storage";
 
 const app = express();
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
+app.use(express.json({ limit: "100kb" }));
+app.use(express.urlencoded({ extended: false, limit: "100kb" }));
 
+// Log de peticiones: solo metodo, ruta, estado y duracion. NUNCA el cuerpo de la respuesta
+// (contiene emails, datos de clientes y mensajes) porque acaba en los logs del hosting.
 app.use((req, res, next) => {
   const start = Date.now();
-  const path = req.path;
-  let capturedJsonResponse: Record<string, any> | undefined = undefined;
-
-  const originalResJson = res.json;
-  res.json = function (bodyJson, ...args) {
-    capturedJsonResponse = bodyJson;
-    return originalResJson.apply(res, [bodyJson, ...args]);
-  };
-
   res.on("finish", () => {
-    const duration = Date.now() - start;
-    if (path.startsWith("/api")) {
-      let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse) {
-        logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
-      }
-
-      if (logLine.length > 80) {
-        logLine = logLine.slice(0, 79) + "…";
-      }
-
-      log(logLine);
+    if (req.path.startsWith("/api")) {
+      log(`${req.method} ${req.path} ${res.statusCode} in ${Date.now() - start}ms`);
     }
   });
-
   next();
 });
 
@@ -55,14 +37,10 @@ app.use((req, res, next) => {
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
-
-    // Mostrar el error real en consola para debug
     console.error("[ERROR]", err);
-
-    res.status(status).json({ message });
+    // Errores 4xx (p. ej. JSON mal formado) pueden explicarse; los 5xx nunca filtran su detalle interno.
+    res.status(status).json({ message: status < 500 ? "Solicitud inválida" : "Error interno del servidor" });
   });
-
 
   if (app.get("env") === "development") {
     await setupVite(app, server);

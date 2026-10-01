@@ -46,16 +46,12 @@ const createPackageSchema = z.object({
 type CreatePackageForm = z.infer<typeof createPackageSchema>;
 
 interface CreatePackageModalProps {
-  adminToken: string;
-  userId: number;
   onPackageCreated?: () => void;
 }
 
 const STATUS_OPTIONS = PACKAGE_STATUSES.map((value) => ({ value, label: PACKAGE_STATUS_LABELS[value] }));
 
 export default function CreatePackageModal({
-  adminToken,
-  userId,
   onPackageCreated,
 }: CreatePackageModalProps) {
   const [open, setOpen] = useState(false);
@@ -78,26 +74,17 @@ export default function CreatePackageModal({
     queryFn: async () => {
       const res = await fetch('/api/admin/users', {
         method: 'GET',
-        headers: {
-          'x-admin-token': adminToken,
-          'x-user-id': String(userId),
-        },
       });
       if (!res.ok) throw new Error('Error al cargar usuarios');
       return (await res.json()) as Omit<User, 'password'>[];
     },
-    enabled: !!adminToken && !!userId,
   });
 
   const createPackageMutation = useMutation({
     mutationFn: async (data: CreatePackageForm) => {
       const res = await fetch('/api/admin/packages', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-admin-token': adminToken,
-          'x-user-id': String(userId),
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           trackingId: data.trackingId,
           userId: parseInt(data.userId),

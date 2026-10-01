@@ -11,7 +11,13 @@ export default defineConfig({
     env: {
       DATABASE_URL: "",
       PGLITE_DIR: "memory://",
-      ADMIN_TOKEN: "token-de-prueba",
+      SESSION_SECRET: "secreto-solo-para-pruebas-0123456789abcdef0123",
+      // Limites altos: los tests hacen muchos logins. El test de rate limit crea su propia app con limites bajos.
+      RATE_LIMIT_LOGIN_ACCOUNT: "1000",
+      RATE_LIMIT_LOGIN_IP: "1000",
+      RATE_LIMIT_REGISTER: "1000",
+      RATE_LIMIT_CONTACT: "1000",
+      RATE_LIMIT_TRACK: "1000",
       DEFAULT_TENANT_SLUG: "acme",
       TENANT_BASE_DOMAIN: "test.local",
     },

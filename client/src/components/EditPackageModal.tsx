@@ -46,8 +46,6 @@ interface EditPackageModalProps {
   package: Package;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  adminToken: string;
-  userId: number;
   onPackageUpdated?: () => void;
 }
 
@@ -57,8 +55,6 @@ export default function EditPackageModal({
   package: pkg,
   open,
   onOpenChange,
-  adminToken,
-  userId,
   onPackageUpdated,
 }: EditPackageModalProps) {
   const { toast } = useToast();
@@ -76,11 +72,7 @@ export default function EditPackageModal({
     mutationFn: async (data: EditPackageForm) => {
       const res = await fetch(`/api/admin/packages/${pkg.id}`, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-admin-token': adminToken,
-          'x-user-id': String(userId),
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       });
 

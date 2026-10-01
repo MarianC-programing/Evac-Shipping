@@ -10,6 +10,7 @@ import {
   index,
   foreignKey,
   check,
+  jsonb,
 } from "drizzle-orm/pg-core";
 import { PACKAGE_STATUSES, DEFAULT_PACKAGE_STATUS } from "./package-status";
 
@@ -141,6 +142,21 @@ export const contacts = pgTable(
     resolved: boolean("resolved").notNull().default(false),
   },
   (t) => [index("contacts_tenant_resolved_idx").on(t.tenantId, t.resolved)]
+);
+
+// ---------------------------------------------------------------------------
+// sessions: sesiones de express-session (cookie HttpOnly con el id; los datos viven aqui)
+// ---------------------------------------------------------------------------
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: text("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: tsz("expire").notNull(),
+    /** Duplicado de sess.userId para poder revocar todas las sesiones de un usuario */
+    userId: integer("user_id"),
+  },
+  (t) => [index("sessions_expire_idx").on(t.expire), index("sessions_user_idx").on(t.userId)]
 );
 
 // ---------------------------------------------------------------------------

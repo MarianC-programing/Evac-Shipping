@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/auth';
+import { AuthLoading } from '@/components/auth-loading';
 import { useToast } from '@/hooks/use-toast';
 import CreatePackageModal from '@/components/CreatePackageModal';
 import EditPackageModal from '@/components/EditPackageModal';
@@ -18,8 +19,7 @@ import { PACKAGE_STATUS_LABELS, type PackageStatus } from '@shared/package-statu
 import { AlertCircle, RefreshCw, Mail, User, CheckCircle2, Loader2, Filter, Edit2, Package as PackageIcon, Search } from 'lucide-react';
 
 export default function AdminDashboard() {
-  const { user } = useAuth();
-  const adminToken = localStorage.getItem('ADMIN_TOKEN');
+  const { user, status } = useAuth();
   const { toast } = useToast();
   const [updatingContactId, setUpdatingContactId] = useState<number | null>(null);
   const [filterByPending, setFilterByPending] = useState(false);
@@ -36,15 +36,8 @@ export default function AdminDashboard() {
   } = useQuery({
     queryKey: ['admin', 'contacts'],
     queryFn: async () => {
-      if (!adminToken || !user?.id) {
-        throw new Error('Token de admin o ID de usuario no configurado');
-      }
       const res = await fetch('/api/admin/contacts', {
         method: 'GET',
-        headers: {
-          'x-admin-token': adminToken,
-          'x-user-id': String(user.id),
-        },
         credentials: 'include',
       });
       
@@ -54,7 +47,7 @@ export default function AdminDashboard() {
       
       return (await res.json()) as Contact[];
     },
-    enabled: !!adminToken && !!user?.id,
+    enabled: !!user?.isAdmin,
   });
 
   const {
@@ -64,15 +57,8 @@ export default function AdminDashboard() {
   } = useQuery({
     queryKey: ['admin', 'packages'],
     queryFn: async () => {
-      if (!adminToken || !user?.id) {
-        throw new Error('Token de admin o ID de usuario no configurado');
-      }
       const res = await fetch('/api/admin/packages', {
         method: 'GET',
-        headers: {
-          'x-admin-token': adminToken,
-          'x-user-id': String(user.id),
-        },
         credentials: 'include',
       });
       
@@ -82,18 +68,14 @@ export default function AdminDashboard() {
       
       return (await res.json()) as Package[];
     },
-    enabled: !!adminToken && !!user?.id,
+    enabled: !!user?.isAdmin,
   });
 
   const updateContactMutation = useMutation({
     mutationFn: async ({ contactId, resolved }: { contactId: number; resolved: boolean }) => {
       const res = await fetch(`/api/admin/contacts/${contactId}/resolved`, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-admin-token': adminToken!,
-          'x-user-id': String(user!.id),
-        },
+        headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({ resolved }),
       });
@@ -131,6 +113,8 @@ export default function AdminDashboard() {
     });
   };
 
+  if (status === 'loading') return <AuthLoading />;
+
   if (!user) {
     return (
       <div className="container mx-auto py-10">
@@ -138,19 +122,6 @@ export default function AdminDashboard() {
           <AlertCircle className="h-4 w-4" />
           <AlertDescription>
             Debes iniciar sesión para acceder al panel de administración.
-          </AlertDescription>
-        </Alert>
-      </div>
-    );
-  }
-
-  if (!adminToken) {
-    return (
-      <div className="container mx-auto py-10">
-        <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            Token de admin no configurado en localStorage.
           </AlertDescription>
         </Alert>
       </div>
@@ -190,8 +161,6 @@ export default function AdminDashboard() {
         </div>
         <div className="flex gap-2">
           <CreatePackageModal
-            adminToken={adminToken!}
-            userId={user!.id}
             onPackageCreated={() => {
               // Aquí podrías hacer algo cuando se crea un paquete
             }}
@@ -427,8 +396,6 @@ export default function AdminDashboard() {
           package={selectedPackageForEdit}
           open={editPackageOpen}
           onOpenChange={setEditPackageOpen}
-          adminToken={adminToken!}
-          userId={user!.id}
           onPackageUpdated={() => {
             refetchPackages();
           }}
