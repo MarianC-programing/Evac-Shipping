@@ -1,26 +1,11 @@
 import "dotenv/config";
-import express, { type Request, Response, NextFunction } from "express";
-import { registerRoutes } from "./routes";
-import { setupVite, serveStatic, log } from "./vite";
+import { createApp } from "./app";
+import { setupVite, serveStatic } from "./vite";
+import { log } from "./log";
 import { dbHandle } from "./db";
 import { ensureTenant } from "./storage";
 
-const app = express();
-app.use(express.json({ limit: "100kb" }));
-app.use(express.urlencoded({ extended: false, limit: "100kb" }));
-
-// Log de peticiones: solo metodo, ruta, estado y duracion. NUNCA el cuerpo de la respuesta
-// (contiene emails, datos de clientes y mensajes) porque acaba en los logs del hosting.
-app.use((req, res, next) => {
-  const start = Date.now();
-  res.on("finish", () => {
-    if (req.path.startsWith("/api")) {
-      log(`${req.method} ${req.path} ${res.statusCode} in ${Date.now() - start}ms`);
-    }
-  });
-  next();
-});
-
+/** Servidor local / autoalojado. En Vercel se usa server/vercel.ts (funcion serverless). */
 (async () => {
   // Desarrollo con PGlite: BD autogestionada (migraciones + empresa por defecto).
   // Con Neon las migraciones se aplican de forma explicita: pnpm db:migrate && pnpm db:seed
@@ -33,14 +18,7 @@ app.use((req, res, next) => {
     log(`BD local (PGlite) lista. Empresa por defecto: ${tenant.slug}`);
   }
 
-  const server = await registerRoutes(app);
-
-  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-    const status = err.status || err.statusCode || 500;
-    console.error("[ERROR]", err);
-    // Errores 4xx (p. ej. JSON mal formado) pueden explicarse; los 5xx nunca filtran su detalle interno.
-    res.status(status).json({ message: status < 500 ? "Solicitud inválida" : "Error interno del servidor" });
-  });
+  const { app, server } = await createApp();
 
   if (app.get("env") === "development") {
     await setupVite(app, server);

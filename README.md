@@ -73,10 +73,30 @@ Comandos de base de datos:
 | `pnpm create-admin correo@x.com "Nombre Apellido" [slug]` | Crea el administrador de una empresa con contraseña aleatoria (se imprime una sola vez). Idempotente |
 | `pnpm tenant:locker <slug> <archivo.json>` | Configura la dirección de la bodega en EE.UU. y el punto de retiro en Panamá de una empresa (ver `scripts/locker.example.json`) |
 | `pnpm make-admin correo@x.com [slug]` | Convierte a un usuario ya registrado en administrador |
-| `pnpm db:import-legacy -- ruta.sqlite [slug]` | Importa datos de la BD SQLite anterior a una empresa |
 
 ### Producción (Neon)
 
 1. Crea un proyecto en [Neon](https://console.neon.tech) y define `DATABASE_URL` y `SESSION_SECRET` (ambas obligatorias en producción).
 2. `pnpm db:migrate && pnpm db:seed && pnpm create-admin correo@x.com "Nombre Apellido"`
 3. Con `TENANT_BASE_DOMAIN=tudominio.com`, la empresa se elige por subdominio (`acme.tudominio.com`).
+
+## Despliegue en Vercel
+
+La app se despliega como **frontend estático + una función serverless** (`/api/*`) que empaqueta todo el Express en un solo archivo. `pnpm build:vercel` genera `.vercel/output` (Build Output API v3) y `vercel.json` ya define los comandos de instalación y build.
+
+**Variables de entorno** (Vercel → Project → Settings → Environment Variables, al menos en *Production*):
+
+| Variable | Valor |
+|---|---|
+| `DATABASE_URL` | Connection string de Neon (la del pooler) |
+| `SESSION_SECRET` | Un secreto **nuevo** para producción: `openssl rand -hex 32` |
+| `DEFAULT_TENANT_SLUG` | `evac` (empresa que se muestra en el dominio principal) |
+| `DEFAULT_TENANT_NAME` | `Evac Shipping` |
+| `TENANT_BASE_DOMAIN` | *(opcional)* tu dominio, para elegir empresa por subdominio (`pps.tudominio.com`) |
+
+**Pasos:** importar el repositorio en Vercel (framework *Other*; el resto lo toma de `vercel.json`) → pegar las variables → *Deploy*.
+Las migraciones **no** se ejecutan en cada despliegue: aplícalas tú antes con `pnpm db:migrate` (con `DATABASE_URL` apuntando a Neon).
+
+**Probar el paquete antes de subirlo:** `pnpm build:vercel && NODE_ENV=production pnpm preview:vercel` (http://localhost:3000) emula el enrutamiento de Vercel con el mismo `config.json`.
+
+> Los *Preview Deployments* de otras ramas usarían la misma base de datos si les das las mismas variables. Limita `DATABASE_URL` a *Production* o crea una rama de Neon para previews.

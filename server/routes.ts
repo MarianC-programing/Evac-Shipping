@@ -43,6 +43,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   applySecurity(app);
   const limits = createLimiters();
 
+  // Respuestas de la API: nunca cacheables (datos privados del usuario).
+  app.use("/api", (_req, res, next) => {
+    res.setHeader("Cache-Control", "no-store");
+    next();
+  });
+
   // Toda la API: origen, sesion, empresa (tenant) y usuario autenticado, en ese orden.
   app.use("/api", sameOriginGuard, sessionMiddleware(), resolveTenant, loadUser);
 

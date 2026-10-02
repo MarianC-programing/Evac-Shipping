@@ -1,6 +1,7 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import helmet from "helmet";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+import { CSP_DIRECTIVES } from "./security-headers";
 
 /**
  * Cabeceras de seguridad, proxy de confianza, verificacion de origen y limites de intentos.
@@ -17,25 +18,7 @@ export function applySecurity(app: Express) {
         ? false
         : {
             useDefaults: false,
-            directives: {
-              "default-src": ["'self'"],
-              "script-src": ["'self'", "https://www.googletagmanager.com"],
-              "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
-              "font-src": ["'self'", "https://fonts.gstatic.com", "data:"],
-              "img-src": ["'self'", "data:", "https:"],
-              "connect-src": [
-                "'self'",
-                "https://www.google-analytics.com",
-                "https://*.google-analytics.com",
-                "https://*.analytics.google.com",
-                "https://www.googletagmanager.com",
-              ],
-              "frame-src": ["https://www.google.com"],
-              "object-src": ["'none'"],
-              "base-uri": ["'self'"],
-              "form-action": ["'self'"],
-              "frame-ancestors": ["'none'"],
-            },
+            directives: Object.fromEntries(Object.entries(CSP_DIRECTIVES).map(([k, v]) => [k, [...v]])),
           },
     })
   );
