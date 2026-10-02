@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearch } from 'wouter';
+import { useAuth } from '@/lib/auth';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -23,19 +25,31 @@ import {
 export default function ContactPage() {
   const [showSuccess, setShowSuccess] = useState(false);
   const { toast } = useToast();
+  const { user } = useAuth();
+  const search = useSearch();
+
+  // Con sesion iniciada se prellenan los datos del cliente; los enlaces del portal pueden fijar tipo, pedido y mensaje.
+  const prefill = useMemo<InsertContact>(() => {
+    const q = new URLSearchParams(search);
+    return {
+      firstName: user?.firstName ?? '',
+      lastName: user?.lastName ?? '',
+      email: user?.email ?? '',
+      phone: user?.phone ?? '',
+      type: q.get('type') ?? '',
+      packageNumber: q.get('package') ?? '',
+      message: q.get('message') ?? '',
+    };
+  }, [user, search]);
 
   const form = useForm<InsertContact>({
     resolver: zodResolver(insertContactSchema),
-    defaultValues: {
-      firstName: '',
-      lastName: '',
-      email: '',
-      phone: '',
-      type: '',
-      packageNumber: '',
-      message: '',
-    },
+    defaultValues: prefill,
   });
+
+  useEffect(() => {
+    form.reset(prefill);
+  }, [prefill, form]);
 
   const contactMutation = useMutation({
     mutationFn: async (data: InsertContact) => {
@@ -48,7 +62,7 @@ export default function ContactPage() {
         description: data.message,
       });
       setShowSuccess(true);
-      form.reset();
+      form.reset({ ...prefill, type: '', packageNumber: '', message: '' });
       setTimeout(() => setShowSuccess(false), 5000);
     },
     onError: (error: any) => {
@@ -149,7 +163,7 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <Label htmlFor="type">Tipo de Consulta *</Label>
-                  <Select onValueChange={(value) => form.setValue('type', value)}>
+                  <Select value={form.watch('type') ?? ''} onValueChange={(value) => form.setValue('type', value, { shouldValidate: true })}>
                     <SelectTrigger>
                       <SelectValue placeholder="Selecciona una opción" />
                     </SelectTrigger>

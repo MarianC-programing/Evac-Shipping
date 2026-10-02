@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation } from 'wouter';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -18,7 +18,11 @@ export default function LoginPage() {
   const [, setLocation] = useLocation();
   const [showRegister, setShowRegister] = useState(false);
   const { toast } = useToast();
-  const { login } = useAuth();
+  const { login, user: sessionUser } = useAuth();
+
+  useEffect(() => {
+    if (sessionUser) setLocation(sessionUser.isAdmin ? '/admin/dashboard' : '/pedidos');
+  }, [sessionUser, setLocation]);
 
   const loginForm = useForm<LoginData>({
     resolver: zodResolver(loginSchema),
@@ -52,9 +56,7 @@ export default function LoginPage() {
         title: '¡Sesión iniciada!',
         description: data.message,
       });
-      setTimeout(() => {
-        setLocation('/tracking');
-      }, 1500);
+      setLocation(data.user.isAdmin ? '/admin/dashboard' : '/pedidos');
     },
     onError: (error: any) => {
       toast({

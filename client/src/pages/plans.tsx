@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/lib/auth';
+import { PLANS } from '@/lib/plans';
 import { 
   Check, 
   Weight, 
@@ -27,6 +28,7 @@ import {
 } from 'lucide-react';
 
 export default function PlansPage() {
+  const plans = PLANS;
   const [, navigate] = useLocation();
   const { isAuthenticated } = useAuth();
 
@@ -35,63 +37,14 @@ export default function PlansPage() {
       navigate('/login');
       return;
     }
-    // Aquí iría la lógica para asignar el plan
-    console.log(`Plan seleccionado: ${planId}`);
+    // Aun no hay cobros en linea: el cambio de plan se solicita por el formulario de contacto, ya prellenado.
+    const plan = PLANS.find((p) => p.id === planId);
+    navigate(`/contact?type=billing&message=${encodeURIComponent(`Quiero cambiar mi plan a ${plan?.name ?? planId}.`)}`);
   };
 
   const handleContactSales = () => {
     navigate('/contact');
   };
-  const plans = [
-    {
-      id: 'basic',
-      name: 'Plan Básico',
-      price: '$2.99',
-      unit: '/lb',
-      description: 'Perfecto para usuarios ocasionales',
-      features: [
-        { icon: Weight, text: 'Hasta 50 lbs por envío' },
-        { icon: Clock, text: '7-10 días hábiles' },
-        { icon: MapPin, text: 'Rastreo básico' },
-        { icon: Phone, text: 'Soporte por email' },
-        { icon: Package, text: 'Consolidación gratuita' }
-      ],
-      highlighted: false
-    },
-    {
-      id: 'premium',
-      name: 'Plan Premium',
-      price: '$3.99',
-      unit: '/lb',
-      description: 'Ideal para usuarios frecuentes',
-      features: [
-        { icon: Infinity, text: 'Peso ilimitado' },
-        { icon: Truck, text: '5-7 días hábiles' },
-        { icon: MapPin, text: 'Rastreo en tiempo real' },
-        { icon: Headphones, text: 'Soporte 24/7' },
-        { icon: Shield, text: 'Seguro hasta $1000' },
-        { icon: Package, text: 'Re-empaque gratuito' }
-      ],
-      highlighted: true
-    },
-    {
-      id: 'business',
-      name: 'Plan Empresa',
-      price: '$4.99',
-      unit: '/lb',
-      description: 'Para necesidades comerciales',
-      features: [
-        { icon: Building, text: 'Volúmenes altos' },
-        { icon: Rocket, text: '3-5 días hábiles' },
-        { icon: UserRoundCheck, text: 'Gerente dedicado' },
-        { icon: FileText, text: 'Facturación mensual' },
-        { icon: TrendingUp, text: 'Reportes detallados' },
-        { icon: Handshake, text: 'Tarifas personalizadas' }
-      ],
-      highlighted: false
-    }
-  ];
-
   const additionalServices = [
     {
       icon: Camera,
