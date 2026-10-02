@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Switch, Route } from "wouter";
+import { Switch, Route, Redirect } from "wouter";
 import { useAuth } from "@/lib/auth";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -10,9 +10,10 @@ import HomePage from "@/pages/home";
 import PlansPage from "@/pages/plans";
 import LocationPage from "@/pages/location";
 import LoginPage from "@/pages/login";
-import TrackingPage from "@/pages/tracking";
+import OrdersPage from "@/pages/orders";
+import LockerPage from "@/pages/locker";
+import MyPlanPage from "@/pages/my-plan";
 import ContactPage from "@/pages/contact";
-import PackagesPage from "@/pages/packages";
 import AdminDashboard from "@/pages/admin-dashboard";
 import NotFound from "@/pages/not-found";
 
@@ -23,9 +24,13 @@ function Router() {
       <Route path="/plans" component={PlansPage} />
       <Route path="/location" component={LocationPage} />
       <Route path="/login" component={LoginPage} />
-      <Route path="/tracking" component={TrackingPage} />
+      <Route path="/pedidos" component={OrdersPage} />
+      <Route path="/casillero" component={LockerPage} />
+      <Route path="/mi-plan" component={MyPlanPage} />
+      {/* Rutas anteriores: se conservan como redireccion para enlaces y marcadores existentes */}
+      <Route path="/tracking">{() => <Redirect to="/pedidos" />}</Route>
+      <Route path="/packages">{() => <Redirect to="/pedidos" />}</Route>
       <Route path="/contact" component={ContactPage} />
-      <Route path="/packages" component={PackagesPage} />
       <Route path="/admin/dashboard" component={AdminDashboard} />
       <Route component={NotFound} />
     </Switch>

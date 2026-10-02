@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { ZodError } from "zod";
 import * as storage from "./storage";
 import { resolveTenant } from "./tenant";
+import { buildLocker } from "./locker";
 import { applySecurity, createLimiters, sameOriginGuard } from "./security";
 import {
   sessionMiddleware,
@@ -42,8 +43,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   applySecurity(app);
   const limits = createLimiters();
 
+  // Respuestas de la API: nunca cacheables (datos privados del usuario).
+  app.use("/api", (_req, res, next) => {
+    res.setHeader("Cache-Control", "no-store");
+    next();
+  });
+
   // Toda la API: origen, sesion, empresa (tenant) y usuario autenticado, en ese orden.
   app.use("/api", sameOriginGuard, sessionMiddleware(), resolveTenant, loadUser);
+
+  // ----------------------------- Empresa ------------------------------
+  /** Datos publicos de la empresa (marca) para el encabezado del sitio. */
+  app.get("/api/tenant", (req, res) => {
+    const { slug, name, logoUrl, primaryColor } = req.tenant!;
+    res.json({ slug, name, logoUrl, primaryColor });
+  });
 
   // ------------------------------- Auth -------------------------------
   app.post("/api/auth/register", limits.register, async (req, res) => {
@@ -94,6 +108,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // ------------------------------ Packages ----------------------------
+  /** Direccion personalizada del casillero del usuario (EE.UU.) y punto de retiro en Panama. */
+  app.get("/api/locker", requireAuth, (req, res) => {
+    res.json(buildLocker(req.tenant!, req.authUser!));
+  });
+
   /** Paquetes del usuario autenticado. No acepta ids: no hay forma de pedir los de otro usuario. */
   app.get("/api/packages/mine", requireAuth, async (req, res) => {
     try {

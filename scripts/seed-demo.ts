@@ -10,7 +10,7 @@ import "dotenv/config";
 import { eq } from "drizzle-orm";
 import { db, dbHandle } from "../server/db";
 import { users } from "../shared/schema";
-import { ensureTenant, createUser, createPackage, updatePackageStatus, createContact, updateContactResolved, getUserByEmail } from "../server/storage";
+import { ensureTenant, updateTenantLocker, createUser, createPackage, updatePackageStatus, createContact, updateContactResolved, getUserByEmail } from "../server/storage";
 
 if (dbHandle.driver !== "pglite" || process.env.NODE_ENV === "production") {
   console.error("[demo] Rechazado: este script solo corre contra la BD local (PGlite). Usa `pnpm demo:local`.");
@@ -19,6 +19,16 @@ if (dbHandle.driver !== "pglite" || process.env.NODE_ENV === "production") {
 
 await dbHandle.migrate();
 const tenant = await ensureTenant({ slug: process.env.DEFAULT_TENANT_SLUG || "evac", name: process.env.DEFAULT_TENANT_NAME || "Evac Shipping" });
+
+// Direccion de EJEMPLO solo para ver la pantalla en local (no es una direccion real).
+await updateTenantLocker(tenant.id, {
+  usWarehouse: { line1: "1234 Ejemplo Warehouse Blvd", suiteLabel: "Suite", city: "Miami", state: "FL", zip: "33100", country: "USA", phone: "+1 305 000 0000" },
+  pickup: {
+    name: "Oficina Principal", line1: "Av. Balboa, Torre de las Américas", line2: "Piso 15, Oficina 1502", city: "Ciudad de Panamá",
+    phone: "+507 6789-1234", email: "info@evac.com.pa",
+    hours: [{ label: "Lunes - Viernes", value: "8:00 AM - 6:00 PM" }, { label: "Sábados", value: "9:00 AM - 2:00 PM" }, { label: "Domingos", value: "Cerrado" }],
+  },
+});
 
 const ADMIN = { email: "admin@demo.com", password: "Admin1234" };
 const CLIENT = { email: "cliente@demo.com", password: "Cliente1234" };

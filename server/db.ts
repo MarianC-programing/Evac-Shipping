@@ -24,7 +24,8 @@ export interface DbHandle {
   close(): Promise<void>;
 }
 
-const MIGRATIONS_FOLDER = resolve(dirname(fileURLToPath(import.meta.url)), "../drizzle");
+/** Carpeta de migraciones SQL. Se calcula al usarla: en la funcion serverless nunca se migra. */
+const migrationsFolder = () => resolve(dirname(fileURLToPath(import.meta.url)), "../drizzle");
 
 export async function createDbHandle(opts: { url?: string; pgliteDir?: string } = {}): Promise<DbHandle> {
   const url = (opts.url ?? process.env.DATABASE_URL ?? "").trim();
@@ -36,12 +37,13 @@ export async function createDbHandle(opts: { url?: string; pgliteDir?: string } 
     const { default: ws } = await import("ws");
     neonConfig.webSocketConstructor = ws;
 
-    const pool = new Pool({ connectionString: url });
+    // Pool pequeno: en serverless cada instancia abre el suyo y Neon limita las conexiones totales.
+    const pool = new Pool({ connectionString: url, max: Number(process.env.DB_POOL_MAX) || 5 });
     const db = drizzle(pool, { schema });
     return {
       db: db as unknown as Database,
       driver: "neon",
-      migrate: () => migrate(db, { migrationsFolder: MIGRATIONS_FOLDER }),
+      migrate: () => migrate(db, { migrationsFolder: migrationsFolder() }),
       close: () => pool.end(),
     };
   }
@@ -60,7 +62,7 @@ export async function createDbHandle(opts: { url?: string; pgliteDir?: string } 
   return {
     db: db as unknown as Database,
     driver: "pglite",
-    migrate: () => migrate(db, { migrationsFolder: MIGRATIONS_FOLDER }),
+    migrate: () => migrate(db, { migrationsFolder: migrationsFolder() }),
     close: () => client.close(),
   };
 }

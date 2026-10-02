@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/auth';
 import { AuthLoading } from '@/components/auth-loading';
+import { formatWeight } from '@/lib/status-ui';
 import { useToast } from '@/hooks/use-toast';
 import CreatePackageModal from '@/components/CreatePackageModal';
 import EditPackageModal from '@/components/EditPackageModal';
@@ -117,7 +118,7 @@ export default function AdminDashboard() {
 
   if (!user) {
     return (
-      <div className="container mx-auto py-10">
+      <div className="container mx-auto px-4 py-10 sm:px-6">
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
           <AlertDescription>
@@ -130,7 +131,7 @@ export default function AdminDashboard() {
 
   if (!user.isAdmin) {
     return (
-      <div className="container mx-auto py-10">
+      <div className="container mx-auto px-4 py-10 sm:px-6">
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
           <AlertDescription>
@@ -152,7 +153,7 @@ export default function AdminDashboard() {
   );
 
   return (
-    <div className="container mx-auto py-10 space-y-8">
+    <div className="container mx-auto space-y-8 px-4 py-10 sm:px-6">
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-4xl font-bold">Panel de Administración</h1>
@@ -343,7 +344,7 @@ export default function AdminDashboard() {
                     <TableHead>ID Rastreo</TableHead>
                     <TableHead>Usuario ID</TableHead>
                     <TableHead>Descripción</TableHead>
-                    <TableHead>Peso (lbs)</TableHead>
+                    <TableHead>Peso</TableHead>
                     <TableHead>Estado</TableHead>
                     <TableHead>Acciones</TableHead>
                   </TableRow>
@@ -361,7 +362,7 @@ export default function AdminDashboard() {
                         {pkg.description}
                       </TableCell>
                       <TableCell className="text-sm">
-                        {pkg.weight} lbs
+                        {formatWeight(pkg.weight)}
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline">
