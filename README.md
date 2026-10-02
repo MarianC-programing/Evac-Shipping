@@ -71,6 +71,7 @@ Comandos de base de datos:
 | `pnpm db:migrate` | Aplica las migraciones (Neon si hay `DATABASE_URL`, si no PGlite) |
 | `pnpm db:seed -- slug "Nombre" PREFIJO` | Crea una empresa (tenant) |
 | `pnpm create-admin correo@x.com "Nombre Apellido" [slug]` | Crea el administrador de una empresa con contraseña aleatoria (se imprime una sola vez). Idempotente |
+| `pnpm tenant:locker <slug> <archivo.json>` | Configura la dirección de la bodega en EE.UU. y el punto de retiro en Panamá de una empresa (ver `scripts/locker.example.json`) |
 | `pnpm make-admin correo@x.com [slug]` | Convierte a un usuario ya registrado en administrador |
 | `pnpm db:import-legacy -- ruta.sqlite [slug]` | Importa datos de la BD SQLite anterior a una empresa |
 
