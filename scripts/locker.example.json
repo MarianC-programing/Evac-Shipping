@@ -1,0 +1,24 @@
+{
+  "usWarehouse": {
+    "line1": "REEMPLAZAR: calle y numero de la bodega",
+    "suiteLabel": "Suite",
+    "city": "REEMPLAZAR: ciudad",
+    "state": "FL",
+    "zip": "00000",
+    "country": "USA",
+    "phone": "+1 000 000 0000"
+  },
+  "pickup": {
+    "name": "Oficina Principal",
+    "line1": "Av. Balboa, Torre de las Américas",
+    "line2": "Piso 15, Oficina 1502",
+    "city": "Ciudad de Panamá",
+    "phone": "+507 6789-1234",
+    "email": "info@evac.com.pa",
+    "hours": [
+      { "label": "Lunes - Viernes", "value": "8:00 AM - 6:00 PM" },
+      { "label": "Sábados", "value": "9:00 AM - 2:00 PM" },
+      { "label": "Domingos", "value": "Cerrado" }
+    ]
+  }
+}

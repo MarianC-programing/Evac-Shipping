@@ -11,7 +11,7 @@ import {
   type Package,
   type Contact,
 } from "@shared/schema";
-import type { InsertUser, InsertContact } from "@shared/validation";
+import type { InsertUser, InsertContact, LockerInfo } from "@shared/validation";
 import { DEFAULT_PACKAGE_STATUS, STATUS_DATE_FIELD, type PackageStatus } from "@shared/package-status";
 import { db, isUniqueViolation } from "./db";
 
@@ -46,6 +46,12 @@ export async function ensureTenant(input: { slug: string; name: string; idPrefix
   const tenant = await getTenantBySlug(slug);
   if (!tenant) throw new Error(`No se pudo crear/obtener el tenant "${slug}"`);
   return tenant;
+}
+
+/** Guarda la configuracion del casillero (ya validada con lockerInfoSchema). */
+export async function updateTenantLocker(tenantId: number, lockerInfo: LockerInfo): Promise<Tenant | undefined> {
+  const [updated] = await db.update(tenants).set({ lockerInfo }).where(eq(tenants.id, tenantId)).returning();
+  return updated;
 }
 
 // ---------------------------------------------------------------------------

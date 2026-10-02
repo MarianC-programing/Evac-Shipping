@@ -94,6 +94,40 @@ export const updatePackageStatusSchema = z.object({
 
 export const setContactResolvedSchema = z.object({ resolved: z.boolean() });
 
+// ---------------------------------------------------------------------------
+// Casillero: configuracion por empresa (direccion en EE.UU. y punto de retiro en Panama)
+// ---------------------------------------------------------------------------
+const line = (max = 200) => z.string().trim().min(1).max(max);
+
+export const lockerInfoSchema = z.object({
+  /** Bodega en EE.UU. donde el cliente envia sus compras. El casillero del cliente se agrega como "Suite <casillero>". */
+  usWarehouse: z
+    .object({
+      line1: line(),
+      suiteLabel: z.string().trim().min(1).max(30).default("Suite"),
+      city: line(80),
+      state: line(40),
+      zip: line(20),
+      country: line(40).default("USA"),
+      phone: z.string().trim().max(30).optional(),
+    })
+    .optional(),
+  /** Oficina donde se retiran los paquetes en Panama. */
+  pickup: z
+    .object({
+      name: line(100),
+      line1: line(),
+      line2: z.string().trim().max(200).optional(),
+      city: z.string().trim().max(80).optional(),
+      phone: z.string().trim().max(30).optional(),
+      email: z.string().trim().email().max(254).optional(),
+      hours: z.array(z.object({ label: line(60), value: line(80) })).max(10).optional(),
+    })
+    .optional(),
+});
+
+export type LockerInfo = z.infer<typeof lockerInfoSchema>;
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type LoginData = z.infer<typeof loginSchema>;
 export type InsertPackage = z.infer<typeof insertPackageSchema>;

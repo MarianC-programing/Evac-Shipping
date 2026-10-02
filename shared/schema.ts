@@ -13,6 +13,7 @@ import {
   jsonb,
 } from "drizzle-orm/pg-core";
 import { PACKAGE_STATUSES, DEFAULT_PACKAGE_STATUS } from "./package-status";
+import type { LockerInfo } from "./validation";
 
 /**
  * Schema PostgreSQL (Neon) multi-tenant.
@@ -43,6 +44,8 @@ export const tenants = pgTable(
     idPrefix: text("id_prefix").notNull().default("EV"),
     /** Contador atomico para generar casilleros consecutivos por empresa */
     mailboxSeq: integer("mailbox_seq").notNull().default(0),
+    /** Direccion de la bodega en EE.UU. y punto de retiro (ver lockerInfoSchema). Null = sin configurar. */
+    lockerInfo: jsonb("locker_info").$type<LockerInfo>(),
     active: boolean("active").notNull().default(true),
     createdAt: tsz("created_at").defaultNow().notNull(),
   },
