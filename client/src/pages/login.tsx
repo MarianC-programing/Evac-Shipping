@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'wouter';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,13 +12,16 @@ import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { useAuth } from '@/lib/auth';
 import { insertUserSchema, loginSchema, type InsertUser, type LoginData } from '@shared/validation';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Sparkles } from 'lucide-react';
+import { DEMO_ACCOUNTS, DEMO_TENANT_SLUG } from '@shared/demo';
 
 export default function LoginPage() {
   const [, setLocation] = useLocation();
   const [showRegister, setShowRegister] = useState(false);
   const { toast } = useToast();
   const { login, user: sessionUser } = useAuth();
+  const { data: tenant } = useQuery<{ slug: string }>({ queryKey: ['/api/tenant'], staleTime: 5 * 60_000 });
+  const isDemo = tenant?.slug === DEMO_TENANT_SLUG;
 
   useEffect(() => {
     if (sessionUser) setLocation(sessionUser.isAdmin ? '/admin/dashboard' : '/pedidos');
@@ -325,6 +328,31 @@ export default function LoginPage() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Solo en la empresa de demostracion: acceso directo con las cuentas ficticias */}
+        {isDemo && (
+          <div className="mt-4 rounded-xl border border-dashed border-primary/40 bg-primary/5 p-4">
+            <p className="flex items-center justify-center gap-2 text-sm font-semibold text-gray-900">
+              <Sparkles className="h-4 w-4 text-primary" aria-hidden />
+              Modo demostración · datos ficticios
+            </p>
+            <p className="mt-1 text-center text-xs text-gray-600">Explora el sistema sin crear una cuenta.</p>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              {([DEMO_ACCOUNTS.customer, DEMO_ACCOUNTS.admin] as const).map((acc) => (
+                <Button
+                  key={acc.email}
+                  type="button"
+                  variant="outline"
+                  className="bg-white"
+                  disabled={loginMutation.isPending}
+                  onClick={() => loginMutation.mutate({ email: acc.email, password: acc.password })}
+                >
+                  Entrar como {acc.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
