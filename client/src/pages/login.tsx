@@ -337,13 +337,13 @@ export default function LoginPage() {
               Modo demostración · datos ficticios
             </p>
             <p className="mt-1 text-center text-xs text-gray-600">Explora el sistema sin crear una cuenta.</p>
-            <div className="mt-3 grid grid-cols-2 gap-3">
-              {([DEMO_ACCOUNTS.customer, DEMO_ACCOUNTS.admin] as const).map((acc) => (
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {([DEMO_ACCOUNTS.customer, DEMO_ACCOUNTS.premium, DEMO_ACCOUNTS.admin] as const).map((acc, i) => (
                 <Button
                   key={acc.email}
                   type="button"
                   variant="outline"
-                  className="bg-white"
+                  className={`bg-white ${i === 2 ? 'sm:col-span-2' : ''}`}
                   disabled={loginMutation.isPending}
                   onClick={() => loginMutation.mutate({ email: acc.email, password: acc.password })}
                 >
