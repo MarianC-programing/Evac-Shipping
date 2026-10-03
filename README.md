@@ -61,7 +61,7 @@ pnpm dev:local            # http://localhost:5000 usando SIEMPRE la BD local (PG
 pnpm test                 # pruebas de integracion, incluido el aislamiento entre empresas
 ```
 
-Usuarios de demostración: `admin@demo.com` / `Admin1234` y `cliente@demo.com` / `Cliente1234`. Existen en la BD local (`pnpm demo:local`) y en la empresa **`demo`** de Neon (`pnpm demo:remote`); nunca en una empresa real.
+Usuarios de demostración: `admin@demo.com` / `Admin1234`, `cliente@demo.com` / `Cliente1234` (plan Básico) y `premium@demo.com` / `Premium1234` (plan Premium). La demo incluye 9 usuarios, 29 pedidos en los 5 estados y 8 mensajes de contacto. Existen en la BD local (`pnpm demo:local`) y en la empresa **`demo`** de Neon (`pnpm demo:remote`); nunca en una empresa real.
 
 Comandos de base de datos:
 

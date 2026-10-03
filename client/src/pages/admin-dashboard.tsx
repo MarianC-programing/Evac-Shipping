@@ -244,13 +244,13 @@ export default function AdminDashboard() {
                       <TableCell className="font-medium">
                         {contact.firstName} {contact.lastName}
                       </TableCell>
-                      <TableCell className="text-sm text-blue-600 hover:underline cursor-pointer">
+                      <TableCell className="max-w-[190px] truncate text-sm text-blue-600 hover:underline cursor-pointer">
                         {contact.email}
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline">{contact.type || 'General'}</Badge>
                       </TableCell>
-                      <TableCell className="max-w-md truncate text-sm">
+                      <TableCell className="max-w-[240px] truncate text-sm" title={contact.message}>
                         {contact.message}
                       </TableCell>
                       <TableCell>
@@ -258,12 +258,12 @@ export default function AdminDashboard() {
                           {contact.resolved ? 'Resuelto' : 'Pendiente'}
                         </Badge>
                       </TableCell>
-                     <TableCell className="text-sm text-gray-600">
+                     <TableCell className="whitespace-nowrap text-sm text-gray-600">
                        {contact.createdAt && !isNaN(new Date(contact.createdAt).getTime())
                          ? formatDistanceToNow(new Date(contact.createdAt), { addSuffix: true, locale: es })
                              : 'Fecha no disponible'}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="whitespace-nowrap">
                         <Button
                           onClick={() => handleMarkResolved(contact.id, !!contact.resolved)}
                           disabled={updatingContactId === contact.id}

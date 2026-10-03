@@ -26,12 +26,23 @@ afterAll(async () => {
 const demo = () => new Client(app.port, DEMO_TENANT_SLUG);
 
 describe("tenant demo", () => {
-  it("crea administrador, cliente, 5 pedidos (uno por estado) y 2 mensajes", async () => {
+  it("crea administrador, 8 clientes con planes distintos, pedidos en los 5 estados y mensajes variados", async () => {
     const all = await db.select().from(users).where(eq(users.tenantId, demoId));
-    expect(all.map((u) => [u.email, u.isAdmin]).sort()).toEqual([[DEMO_ACCOUNTS.admin.email, true], [DEMO_ACCOUNTS.customer.email, false]].sort());
+    expect(all).toHaveLength(9);
+    expect(all.filter((u) => u.isAdmin).map((u) => u.email)).toEqual([DEMO_ACCOUNTS.admin.email]);
+    expect(new Set(all.map((u) => u.plan))).toEqual(new Set(["basic", "premium", "business"]));
     const pk = await db.select().from(packages).where(eq(packages.tenantId, demoId));
-    expect(pk.map((p) => p.status).sort()).toEqual([...PACKAGE_STATUSES].sort());
-    expect(await db.select().from(contacts).where(eq(contacts.tenantId, demoId))).toHaveLength(2);
+    expect(pk).toHaveLength(29);
+    expect(new Set(pk.map((p) => p.status))).toEqual(new Set(PACKAGE_STATUSES)); // los 5 estados presentes
+    const msgs = await db.select().from(contacts).where(eq(contacts.tenantId, demoId));
+    expect(msgs).toHaveLength(8);
+    expect(msgs.some((m) => m.resolved)).toBe(true);
+    expect(msgs.some((m) => !m.resolved)).toBe(true);
+    // los mensajes ligados a un pedido apuntan a un pedido REAL de la demo
+    const trackings = new Set(pk.map((p) => p.trackingId));
+    const linked = msgs.filter((m) => m.packageNumber);
+    expect(linked.length).toBeGreaterThanOrEqual(3);
+    expect(linked.every((m) => trackings.has(m.packageNumber!))).toBe(true);
   });
 
   it("cada pedido tiene el historial completo y en orden cronologico hasta su estado", async () => {
@@ -53,15 +64,29 @@ describe("tenant demo", () => {
     expect(locker.usAddress.line2).toBe("Suite EV00002");
     expect(locker.usAddress.phone).toContain("555"); // numero de ficcion
 
+    const premium = demo();
+    expect((await premium.login(DEMO_ACCOUNTS.premium.email, DEMO_ACCOUNTS.premium.password)).json.user.plan).toBe("premium");
+    expect((await premium.get("/api/packages/mine")).json).toHaveLength(4);
+
     const admin = demo();
     expect((await admin.login(DEMO_ACCOUNTS.admin.email, DEMO_ACCOUNTS.admin.password)).status).toBe(200);
-    expect((await admin.get("/api/admin/contacts")).json).toHaveLength(2);
+    expect((await admin.get("/api/admin/contacts")).json).toHaveLength(8);
+    expect((await admin.get("/api/admin/packages")).json).toHaveLength(29);
+    expect((await admin.get("/api/admin/users")).json).toHaveLength(9);
   });
 
   it("es idempotente: ejecutarlo de nuevo no duplica nada", async () => {
     expect((await seedDemoTenant({ slug: DEMO_TENANT_SLUG })).created).toBe(false);
-    expect(await db.select().from(users).where(eq(users.tenantId, demoId))).toHaveLength(2);
-    expect(await db.select().from(packages).where(eq(packages.tenantId, demoId))).toHaveLength(5);
+    expect(await db.select().from(users).where(eq(users.tenantId, demoId))).toHaveLength(9);
+    expect(await db.select().from(packages).where(eq(packages.tenantId, demoId))).toHaveLength(29);
+  });
+
+  it("los clientes de relleno no tienen un acceso conocido (solo las cuentas de demo publicadas)", async () => {
+    for (const email of ["carlos.mendoza@ejemplo.com", "roberto.castillo@ejemplo.com"]) {
+      for (const password of [DEMO_ACCOUNTS.customer.password, DEMO_ACCOUNTS.premium.password, DEMO_ACCOUNTS.admin.password]) {
+        expect((await demo().login(email, password)).status).toBe(401);
+      }
+    }
   });
 
   it("--reset borra y recrea solo los datos de ese tenant (con sesiones abiertas incluidas)", async () => {
@@ -72,8 +97,11 @@ describe("tenant demo", () => {
     const r = await seedDemoTenant({ slug: DEMO_TENANT_SLUG, reset: true });
     expect(r.created).toBe(true);
     expect((await c.get("/api/auth/me")).status).toBe(401); // su sesion se cerro con el reset
-    expect(await db.select().from(packages).where(eq(packages.tenantId, demoId))).toHaveLength(5);
-    expect((await db.select().from(users).where(eq(users.tenantId, demoId))).map((u) => u.mailboxId).sort()).toEqual(["#EV00001", "#EV00002"]); // contador reiniciado
+    expect(await db.select().from(packages).where(eq(packages.tenantId, demoId))).toHaveLength(29);
+    const boxes = (await db.select().from(users).where(eq(users.tenantId, demoId))).map((u) => u.mailboxId).sort();
+    expect(boxes).toHaveLength(9);
+    expect(new Set(boxes).size).toBe(9); // sin casilleros repetidos
+    expect(boxes[0]).toBe("#EV00001"); // contador reiniciado
 
     const acme = await db.select().from(users); // usuarios de TODAS las empresas
     expect(acme.some((u) => u.email === "real@acme.com")).toBe(true);

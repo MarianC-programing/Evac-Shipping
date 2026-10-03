@@ -32,5 +32,6 @@ console.log(created ? `[demo] Datos creados en "${tenant.slug}" (${dbHandle.driv
 console.log(`
   Administrador: ${DEMO_ACCOUNTS.admin.email}   contraseña: ${DEMO_ACCOUNTS.admin.password}
   Cliente:       ${DEMO_ACCOUNTS.customer.email}  contraseña: ${DEMO_ACCOUNTS.customer.password}
+  Cliente Premium: ${DEMO_ACCOUNTS.premium.email}  contraseña: ${DEMO_ACCOUNTS.premium.password}
 `);
 await dbHandle.close();
