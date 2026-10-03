@@ -1,66 +1,36 @@
 /**
- * Datos de DEMOSTRACION para probar la interfaz en local (un admin, un cliente, paquetes
- * en todos los estados y mensajes de contacto).
- *   pnpm demo:local
+ * Datos de DEMOSTRACION (administrador, cliente, pedidos en todos los estados y mensajes).
+ *   pnpm demo:local     -> BD local (PGlite), empresa por defecto
+ *   pnpm demo:remote    -> BD real (Neon), SOLO en la empresa "demo"
+ *   pnpm demo:reset     -> igual que remote pero borra y recrea los datos de "demo" (antes de una reunion)
  *
- * SEGURIDAD: usa contrasenas conocidas, asi que se NIEGA a correr contra Neon/produccion.
- * Es idempotente: si los usuarios demo ya existen no duplica nada.
+ * SEGURIDAD: las cuentas tienen contrasenas conocidas. En una BD real solo se permite el tenant
+ * "demo": nunca una empresa con clientes verdaderos. Es idempotente.
  */
 import "dotenv/config";
-import { eq } from "drizzle-orm";
-import { db, dbHandle } from "../server/db";
-import { users } from "../shared/schema";
-import { ensureTenant, updateTenantLocker, createUser, createPackage, updatePackageStatus, createContact, updateContactResolved, getUserByEmail } from "../server/storage";
+import { dbHandle } from "../server/db";
+import { seedDemoTenant } from "../server/demo-data";
+import { DEMO_ACCOUNTS, DEMO_TENANT_SLUG } from "../shared/demo";
 
-if (dbHandle.driver !== "pglite" || process.env.NODE_ENV === "production") {
-  console.error("[demo] Rechazado: este script solo corre contra la BD local (PGlite). Usa `pnpm demo:local`.");
+const args = process.argv.slice(2).filter((a) => a !== "--");
+const flag = (name: string) => args.includes(name);
+const refuse = (msg: string): never => {
+  console.error(`[demo] Rechazado: ${msg}`);
   process.exit(1);
-}
+};
 
-await dbHandle.migrate();
-const tenant = await ensureTenant({ slug: process.env.DEFAULT_TENANT_SLUG || "evac", name: process.env.DEFAULT_TENANT_NAME || "Evac Shipping" });
+const remote = dbHandle.driver !== "pglite";
+const slug = (remote ? DEMO_TENANT_SLUG : process.env.DEFAULT_TENANT_SLUG || "evac").toLowerCase();
 
-// Direccion de EJEMPLO solo para ver la pantalla en local (no es una direccion real).
-await updateTenantLocker(tenant.id, {
-  usWarehouse: { line1: "1234 Ejemplo Warehouse Blvd", suiteLabel: "Suite", city: "Miami", state: "FL", zip: "33100", country: "USA", phone: "+1 305 000 0000" },
-  pickup: {
-    name: "Oficina Principal", line1: "Av. Balboa, Torre de las Américas", line2: "Piso 15, Oficina 1502", city: "Ciudad de Panamá",
-    phone: "+507 6789-1234", email: "info@evac.com.pa",
-    hours: [{ label: "Lunes - Viernes", value: "8:00 AM - 6:00 PM" }, { label: "Sábados", value: "9:00 AM - 2:00 PM" }, { label: "Domingos", value: "Cerrado" }],
-  },
-});
+if (remote && !flag("--remote")) refuse("estas conectado a la BD real (Neon). Si es lo que quieres usa `pnpm demo:remote`; para la BD local usa `pnpm demo:local`.");
+if (flag("--reset") && remote && slug !== DEMO_TENANT_SLUG) refuse("el reset solo se permite en el tenant demo.");
 
-const ADMIN = { email: "admin@demo.com", password: "Admin1234" };
-const CLIENT = { email: "cliente@demo.com", password: "Cliente1234" };
+if (!remote) await dbHandle.migrate();
+const { tenant, created } = await seedDemoTenant({ slug, name: process.env.DEFAULT_TENANT_NAME || "Evac Shipping", reset: flag("--reset") });
 
-if (await getUserByEmail(tenant.id, CLIENT.email)) {
-  console.log("[demo] Los datos demo ya existen. Nada que hacer.");
-} else {
-  const admin = await createUser(tenant.id, { firstName: "Admin", lastName: "Demo", email: ADMIN.email, phone: null, password: ADMIN.password, plan: "basic" });
-  await db.update(users).set({ isAdmin: true }).where(eq(users.id, admin.id));
-  const cliente = await createUser(tenant.id, { firstName: "María", lastName: "González", email: CLIENT.email, phone: "+507 6000-0000", password: CLIENT.password, plan: "basic" });
-
-  const items: Array<[string, string, Parameters<typeof updatePackageStatus>[2]]> = [
-    ["Zapatillas deportivas", "1.8 lb", "received_us"],
-    ["Laptop 14 pulgadas", "4.5 lb", "transit"],
-    ["Ropa y accesorios", "6.2 lb", "arrived"],
-    ["Audífonos inalámbricos", "0.9 lb", "ready"],
-    ["Libros (3)", "3.1 lb", "delivered"],
-  ];
-  for (const [description, weight, status] of items) {
-    const pkg = await createPackage(tenant.id, { userId: cliente.id, description, weight });
-    if (status !== "received_us") await updatePackageStatus(tenant.id, pkg.trackingId, status);
-  }
-
-  await createContact(tenant.id, { firstName: "Luis", lastName: "Pérez", email: "luis@ejemplo.com", phone: null, type: "consulta", packageNumber: null, message: "¿Cuánto cuesta el envío de un paquete de 10 libras?" });
-  const resolved = await createContact(tenant.id, { firstName: "Ana", lastName: "Ruiz", email: "ana@ejemplo.com", phone: null, type: "reclamo", packageNumber: null, message: "Mi paquete llegó con la caja dañada." });
-  await updateContactResolved(tenant.id, resolved.id, true);
-
-  console.log("[demo] Datos creados en la BD local.");
-}
-
+console.log(created ? `[demo] Datos creados en "${tenant.slug}" (${dbHandle.driver}).` : `[demo] "${tenant.slug}" ya tenia datos demo (${dbHandle.driver}). Usa --reset para recrearlos.`);
 console.log(`
-  Administrador: ${ADMIN.email}   contraseña: ${ADMIN.password}
-  Cliente:       ${CLIENT.email}  contraseña: ${CLIENT.password}
+  Administrador: ${DEMO_ACCOUNTS.admin.email}   contraseña: ${DEMO_ACCOUNTS.admin.password}
+  Cliente:       ${DEMO_ACCOUNTS.customer.email}  contraseña: ${DEMO_ACCOUNTS.customer.password}
 `);
 await dbHandle.close();

@@ -18,7 +18,9 @@
     "demo:local": "cross-env DATABASE_URL= tsx scripts/seed-demo.ts",
     "tenant:locker": "tsx scripts/set-locker.ts",
     "build:vercel": "vite build && tsx scripts/build-vercel.ts",
-    "preview:vercel": "tsx scripts/preview-vercel.ts"
+    "preview:vercel": "tsx scripts/preview-vercel.ts",
+    "demo:remote": "tsx scripts/seed-demo.ts --remote",
+    "demo:reset": "tsx scripts/seed-demo.ts --remote --reset"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

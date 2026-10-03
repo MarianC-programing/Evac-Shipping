@@ -61,7 +61,7 @@ pnpm dev:local            # http://localhost:5000 usando SIEMPRE la BD local (PG
 pnpm test                 # pruebas de integracion, incluido el aislamiento entre empresas
 ```
 
-Usuarios de demostración (solo BD local): `admin@demo.com` / `Admin1234` y `cliente@demo.com` / `Cliente1234`.
+Usuarios de demostración: `admin@demo.com` / `Admin1234` y `cliente@demo.com` / `Cliente1234`. Existen en la BD local (`pnpm demo:local`) y en la empresa **`demo`** de Neon (`pnpm demo:remote`); nunca en una empresa real.
 
 Comandos de base de datos:
 
@@ -71,6 +71,8 @@ Comandos de base de datos:
 | `pnpm db:migrate` | Aplica las migraciones (Neon si hay `DATABASE_URL`, si no PGlite) |
 | `pnpm db:seed -- slug "Nombre" PREFIJO` | Crea una empresa (tenant) |
 | `pnpm create-admin correo@x.com "Nombre Apellido" [slug]` | Crea el administrador de una empresa con contraseña aleatoria (se imprime una sola vez). Idempotente |
+| `pnpm demo:remote` | Crea la empresa **`demo`** en Neon con datos ficticios (admin, cliente, pedidos, mensajes). Solo permite el tenant `demo` |
+| `pnpm demo:reset` | Borra y recrea los datos de `demo` (úsalo antes de cada reunión de ventas) |
 | `pnpm tenant:locker <slug> <archivo.json>` | Configura la dirección de la bodega en EE.UU. y el punto de retiro en Panamá de una empresa (ver `scripts/locker.example.json`) |
 | `pnpm make-admin correo@x.com [slug]` | Convierte a un usuario ya registrado en administrador |
 
@@ -90,7 +92,7 @@ La app se despliega como **frontend estático + una función serverless** (`/api
 |---|---|
 | `DATABASE_URL` | Connection string de Neon (la del pooler) |
 | `SESSION_SECRET` | Un secreto **nuevo** para producción: `openssl rand -hex 32` |
-| `DEFAULT_TENANT_SLUG` | `evac` (empresa que se muestra en el dominio principal) |
+| `DEFAULT_TENANT_SLUG` | Empresa que se muestra en el dominio principal. `demo` para el sitio de demostración de ventas (muestra botones de acceso directo en el login) |
 | `DEFAULT_TENANT_NAME` | `Evac Shipping` |
 | `TENANT_BASE_DOMAIN` | *(opcional)* tu dominio, para elegir empresa por subdominio (`pps.tudominio.com`) |
 
