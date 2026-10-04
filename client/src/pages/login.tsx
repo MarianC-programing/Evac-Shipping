@@ -19,7 +19,7 @@ export default function LoginPage() {
   const [, setLocation] = useLocation();
   const [showRegister, setShowRegister] = useState(false);
   const { toast } = useToast();
-  const { login, user: sessionUser } = useAuth();
+  const { login, user: sessionUser, expired } = useAuth();
   const { data: tenant } = useQuery<{ slug: string }>({ queryKey: ['/api/tenant'], staleTime: 5 * 60_000 });
   const isDemo = tenant?.slug === DEMO_TENANT_SLUG;
 
@@ -247,6 +247,11 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center py-16">
       <div className="max-w-md w-full mx-4">
+        {expired && (
+          <div role="alert" className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            Tu sesión expiró. Inicia sesión de nuevo para continuar.
+          </div>
+        )}
         <Card>
           <CardHeader>
             <CardTitle className="text-center">

@@ -1,9 +1,14 @@
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
+import { useAuth } from "@/lib/auth";
 import { Package, ArrowLeft, Frown } from "lucide-react";
 
 export default function NotFound() {
   const [, setLocation] = useLocation();
+  const { user } = useAuth();
+  // Con sesion se ofrece volver a SU area; sin sesion, al inicio o a iniciar sesion
+  const home = user ? (user.isAdmin ? { to: '/admin/dashboard', label: 'Ir al Panel' } : { to: '/pedidos', label: 'Ir a Mis Pedidos' }) : { to: '/', label: 'Volver al Inicio' };
+  const other = user ? { to: '/contact', label: 'Contacto' } : { to: '/login', label: 'Iniciar Sesión' };
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 px-4">
@@ -34,21 +39,21 @@ export default function NotFound() {
 
           <div className="flex gap-3 justify-center pt-6">
             <Button
-              onClick={() => setLocation("/")}
+              onClick={() => setLocation(home.to)}
               size="lg"
               className="gap-2"
             >
               <ArrowLeft className="h-4 w-4" />
-              Volver al Inicio
+              {home.label}
             </Button>
             <Button
-              onClick={() => setLocation("/tracking")}
+              onClick={() => setLocation(other.to)}
               variant="outline"
               size="lg"
               className="gap-2"
             >
               <Package className="h-4 w-4" />
-              Rastrear Paquete
+              {other.label}
             </Button>
           </div>
         </div>

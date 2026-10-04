@@ -2,10 +2,17 @@ import { defineConfig } from "vitest/config";
 import path from "path";
 
 export default defineConfig({
-  resolve: { alias: { "@shared": path.resolve(import.meta.dirname, "shared") } },
+  resolve: {
+    alias: {
+      "@shared": path.resolve(import.meta.dirname, "shared"),
+      "@": path.resolve(import.meta.dirname, "client/src"),
+    },
+  },
+  // tsconfig usa jsx "preserve" (lo compila el plugin de React en Vite); en los tests lo compila esbuild
+  esbuild: { jsx: "automatic" },
   test: {
     environment: "node",
-    include: ["tests/**/*.test.ts"],
+    include: ["tests/**/*.test.{ts,tsx}"],
     testTimeout: 30_000,
     // BD en memoria (PGlite), sin tocar .env ni la BD de desarrollo
     env: {

@@ -47,7 +47,7 @@ export function Navigation() {
   const handleLogout = async () => {
     setMobileOpen(false);
     await logout();
-    setLocation('/');
+    setLocation('/login');
   };
 
   return (
