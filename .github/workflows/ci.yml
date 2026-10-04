@@ -1,0 +1,42 @@
+name: CI
+
+# Se ejecuta en cada Pull Request y al actualizar main. No necesita secretos: los tests usan una base
+# PostgreSQL en memoria (PGlite) y el build no se conecta a nada.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PNPM: npx --yes pnpm@11.2.2 # misma version que fija vercel.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar dependencias (lockfile congelado)
+        run: $PNPM install --frozen-lockfile
+
+      - name: Tipos (TypeScript)
+        run: $PNPM exec tsc --noEmit
+
+      - name: Pruebas (API, seguridad, multi-empresa, interfaz)
+        run: $PNPM test
+
+      - name: Build de produccion (el mismo que usa Vercel)
+        run: $PNPM run build:vercel
+
+      - name: Auditoria de dependencias de produccion (bloquea solo criticas)
+        run: $PNPM audit --prod --audit-level=critical

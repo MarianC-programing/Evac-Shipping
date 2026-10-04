@@ -102,3 +102,9 @@ Las migraciones **no** se ejecutan en cada despliegue: aplícalas tú antes con 
 **Probar el paquete antes de subirlo:** `pnpm build:vercel && NODE_ENV=production pnpm preview:vercel` (http://localhost:3000) emula el enrutamiento de Vercel con el mismo `config.json`.
 
 > Los *Preview Deployments* de otras ramas usarían la misma base de datos si les das las mismas variables. Limita `DATABASE_URL` a *Production* o crea una rama de Neon para previews.
+
+## Calidad y seguridad
+
+- **CI** (`.github/workflows/ci.yml`): en cada Pull Request corre tipos, las pruebas, el build de Vercel y la auditoría de dependencias de producción (bloquea las críticas).
+- **Pruebas** (`pnpm test`): API, seguridad, aislamiento entre empresas, datos de demo y comportamiento de la interfaz (scroll, sesión expirada, errores, 404). No necesitan base de datos externa.
+- **Vulnerabilidades conocidas y aceptadas** (`pnpm audit`): `braces` (vía tailwind, solo se ejecuta al compilar y aún no existe versión corregida en npm) y vite/vitest/esbuild del ejecutor de pruebas (solo desarrollo; corregirlas exige subir a Vite 6 y Vitest 4). Ninguna forma parte del código que corre en Vercel. Los `overrides` de `pnpm-workspace.yaml` fuerzan versiones corregidas de las dependencias transitivas dentro de su misma versión mayor.
